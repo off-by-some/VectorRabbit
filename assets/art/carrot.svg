@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 150">
+<path style="fill:var(--carrot,var(--token-theme-color-art-gold))" d="M2 0H58C58 60 44 112 30 148C16 112 2 60 2 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M2 34H24M58 62H34M12 92H28" fill="none" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+</svg>

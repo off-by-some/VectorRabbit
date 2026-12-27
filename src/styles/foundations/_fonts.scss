@@ -1,0 +1,7 @@
+// Cut to the interface's own characters by `npm run generate:font`.
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('../../../assets/fonts/space-grotesk.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}

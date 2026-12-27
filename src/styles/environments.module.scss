@@ -1,0 +1,7 @@
+// The same queries, for TypeScript. See lib/utils/viewport.ts.
+@use 'sass:string';
+@use './environments';
+
+:export {
+  roomy: string.unquote(environments.query(roomy));
+}

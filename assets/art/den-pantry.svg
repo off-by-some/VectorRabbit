@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250">
+<path style="fill:var(--token-theme-color-art-accent-soft)" d="M-4 -4H404V254H-4Z"/>
+<path style="fill:var(--token-theme-color-surface-tunnel)" d="M-4 206V124H0A34 42 0 0 1 34 166V206ZM404 206V124H400A34 42 0 0 0 366 166V206Z"/>
+<path style="fill:var(--token-theme-color-art-hill)" d="M-4 206H404V254H-4Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M126 0V22" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(114 38) rotate(14) scale(0.8)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(138 38) rotate(-14) scale(0.8)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(126 42) rotate(0) scale(0.95)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<rect style="fill:var(--token-theme-color-art-paper)" x="196" y="86" width="152" height="8" rx="2"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="196" y="146" width="152" height="8" rx="2"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="206" y="50" width="32" height="36" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-gold)" x="210" y="62" width="24" height="20" rx="4"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="209" y="43" width="26" height="9" rx="3"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="256" y="50" width="32" height="36" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="260" y="62" width="24" height="20" rx="4"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="259" y="43" width="26" height="9" rx="3"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="306" y="50" width="32" height="36" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-gold)" x="310" y="62" width="24" height="20" rx="4"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="309" y="43" width="26" height="9" rx="3"/>
+<g transform="translate(248 137) rotate(90) scale(0.86)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(304 137) rotate(90) scale(0.86)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(276 118) rotate(90) scale(0.86)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g clip-path="url(#den-pantry-clip)">
+<g transform="translate(250 180) rotate(-8) scale(0.95)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(272 180) rotate(2) scale(0.95)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+<g transform="translate(294 180) rotate(8) scale(0.95)">
+<path style="stroke:var(--token-theme-color-art-paper)" d="M0 0L-9 -16M0 0V-20M0 0L9 -16" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M-11 0Q-12 -5 0 -5T11 0C11 22 5 38 0 50C-5 38 -11 22 -11 0Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M-10 10H-3M10 19H3M-7 28H-2" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+</g>
+</g>
+<clipPath id="den-pantry-clip">
+<path d="M200 0H360V190H200Z"/>
+</clipPath>
+<rect style="fill:var(--token-theme-color-art-ink)" x="228" y="176" width="88" height="32" rx="3"/>
+<path style="stroke:var(--token-theme-color-art-paper)" d="M234 187H310M234 198H310" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+</svg>

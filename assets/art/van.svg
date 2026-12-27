@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 372">
+<g id="van-body">
+<path style="fill:var(--token-theme-color-art-paper)" d="M14 312V66Q14 24 56 24H440Q470 24 486 50L540 142L598 160Q628 170 628 204V312Q628 324 616 324H26Q14 324 14 312Z"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M14 270H628V312Q628 324 616 324H26Q14 324 14 312Z"/>
+<path style="fill:var(--token-theme-color-art-ink)" d="M14 262H628V274H14Z"/>
+<path style="fill:var(--token-theme-color-art-ink)" d="M440 58H452Q462 58 468 68L508 138Q512 146 502 146H440Q432 146 432 138V66Q432 58 440 58Z"/>
+<path style="fill:var(--token-theme-color-art-stone-deep)" d="M446 72L456 72L444 118H442V76Q442 72 446 72Z"/>
+<path style="stroke:var(--token-theme-color-art-stone-deep)" d="M418 44V262M538 166V262" fill="none" stroke-width="4"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="434" y="176" width="34" height="8" rx="4"/>
+<path style="fill:var(--token-theme-color-art-gold)" d="M628 196V228H612Q600 228 600 212T612 196Z"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="600" y="300" width="40" height="18" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="0" y="300" width="40" height="18" rx="6"/>
+<circle style="fill:var(--token-theme-color-art-gold)" cx="216" cy="154" r="98"/>
+</g>
+<g id="van-wheel">
+<circle style="fill:var(--token-theme-color-art-ink)" r="54"/>
+<circle style="fill:var(--token-theme-color-art-paper)" r="24"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M0 -18V18M-18 0H18" fill="none" stroke-width="7" stroke-linecap="round"/>
+</g>
+</svg>

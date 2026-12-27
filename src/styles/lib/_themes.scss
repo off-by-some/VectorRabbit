@@ -1,0 +1,1530 @@
+@use 'sass:map';
+@use 'sass:color';
+@use 'sass:meta';
+@use 'sass:list';
+@use 'sass:string';
+@use 'sass:math';
+@use '_colors.scss' as colors;
+
+$step-mapping: colors.$normalized-step-mapping !default;
+
+$debug-color-resolution: false !default;
+
+$resolve-pattern: 'var(' !default;
+$resolve-end: '):' !default;
+$reference-pattern: 'reference(' !default;
+$reference-end: ')' !default;
+
+@function empty-list-like($source) {
+  @return list.join(
+    (),
+    (),
+    $separator: list.separator($source),
+    $bracketed: list.is-bracketed($source)
+  );
+}
+
+@function append-like($list-value, $item, $source) {
+  @return list.append($list-value, $item, $separator: list.separator($source));
+}
+
+@function token-var($token-name) {
+  @return string.unquote('var(--#{$token-name})');
+}
+
+@function is-valid-type($value, $expected-type) {
+  @return $value != null and meta.type-of($value) == $expected-type;
+}
+
+@function validate-map($map, $context: '') {
+  @if not is-valid-type($map, 'map') {
+    @error "Expected map in #{$context}, got #{meta.type-of($map)}";
+  }
+  @return true;
+}
+
+@function has-key($map, $key) {
+  @if map.has-key($map, $key) {
+    @return true;
+  }
+
+  @each $map-key, $value in $map {
+    @if meta.type-of($map-key) == 'color' and #{$map-key} == $key {
+      @return true;
+    }
+  }
+  @return false;
+}
+
+@function get-key($map, $key) {
+  @if map.has-key($map, $key) {
+    @return $key;
+  }
+
+  @each $map-key, $value in $map {
+    @if meta.type-of($map-key) == 'color' and #{$map-key} == $key {
+      @return $map-key;
+    }
+  }
+  @return null;
+}
+
+@function trim($string) {
+  $result: $string;
+
+  @while string.slice($result, 1, 1) == ' ' and string.length($result) > 0 {
+    $result: string.slice($result, 2);
+  }
+
+  @while string.slice($result, -1, -1) == ' ' and string.length($result) > 0 {
+    $result: string.slice($result, 1, -2);
+  }
+
+  @return $result;
+}
+
+@function split($string, $delimiter) {
+  $result: ();
+  $current: '';
+  $length: string.length($string);
+
+  @for $i from 1 through $length {
+    $char: string.slice($string, $i, $i);
+    @if $char == $delimiter {
+      $result: list.append($result, $current);
+      $current: '';
+    } @else {
+      $current: $current + $char;
+    }
+  }
+
+  @if $current != '' {
+    $result: list.append($result, $current);
+  }
+
+  @return $result;
+}
+
+@function string-index-after($string, $substring, $start-index) {
+  $length: string.length($string);
+  $substr-length: string.length($substring);
+  @for $i from $start-index through $length {
+    @if string.slice($string, $i, $i + $substr-length - 1) == $substring {
+      @return $i;
+    }
+  }
+  @return null;
+}
+
+@function parse-number($string) {
+  @if $string == null or $string == '' {
+    @return null;
+  }
+
+  $trimmed: trim($string);
+  $length: string.length($trimmed);
+  @if $length == 0 {
+    @return null;
+  }
+
+  $is-percentage: string.slice($trimmed, -1) == '%';
+  $numeric-part: $trimmed;
+  @if $is-percentage {
+    $numeric-part: string.slice($trimmed, 1, -2);
+  }
+
+  $is-negative: string.slice($numeric-part, 1, 1) == '-';
+  $absolute-part: $numeric-part;
+  @if $is-negative {
+    $absolute-part: string.slice($numeric-part, 2);
+  }
+
+  @if string.length($absolute-part) == 0 {
+    @return null;
+  }
+
+  $parsed: parse-digits($absolute-part);
+  @if $parsed == null {
+    @return null;
+  }
+
+  $final: $parsed;
+  @if $is-negative {
+    $final: -1 * $parsed;
+  }
+  @if $is-percentage {
+    @return $final * 1%;
+  }
+  @return $final;
+}
+
+@function parse-digits($string) {
+  @if $string == '.' {
+    @return null;
+  }
+
+  $digits: (
+    '0': 0,
+    '1': 1,
+    '2': 2,
+    '3': 3,
+    '4': 4,
+    '5': 5,
+    '6': 6,
+    '7': 7,
+    '8': 8,
+    '9': 9,
+  );
+  $length: string.length($string);
+  $decimal-pos: null;
+  $result: 0;
+
+  @for $i from 1 through $length {
+    $char: string.slice($string, $i, $i);
+    @if $char == '.' {
+      @if $decimal-pos != null {
+        @return null;
+      }
+      $decimal-pos: $i;
+    } @else if not map.has-key($digits, $char) {
+      @return null;
+    }
+  }
+
+  $integer-end: $length;
+  @if $decimal-pos != null {
+    $integer-end: $decimal-pos - 1;
+  }
+  @for $i from 1 through $integer-end {
+    $char: string.slice($string, $i, $i);
+    $result: $result * 10 + map.get($digits, $char);
+  }
+
+  @if $decimal-pos != null and $decimal-pos < $length {
+    $decimal-part: 0;
+    @for $i from ($decimal-pos + 1) through $length {
+      $char: string.slice($string, $i, $i);
+      $decimal-part: $decimal-part * 10 + map.get($digits, $char);
+    }
+
+    $decimal-places: $length - $decimal-pos;
+    $divisor: 1;
+    @for $i from 1 through $decimal-places {
+      $divisor: $divisor * 10;
+    }
+
+    $result: $result + math.div($decimal-part, $divisor);
+  }
+
+  @return $result;
+}
+
+@function parse-alpha($value) {
+  @if $value == null {
+    @return 1;
+  }
+
+  @if meta.type-of($value) == 'number' {
+    @if math.unit($value) == '%' {
+      $unitless: math.div($value, 1%);
+      @if $unitless >= 0 and $unitless <= 100 {
+        @return math.div($unitless, 100);
+      }
+      @return null;
+    }
+
+    @if math.is-unitless($value) {
+      @if $value >= 0 and $value <= 1 {
+        @return $value;
+      }
+      @if $value >= 0 and $value <= 1000 {
+        @return math.div($value, 1000);
+      }
+    }
+
+    @return null;
+  }
+
+  @if meta.type-of($value) == 'string' {
+    $parsed: parse-number($value);
+    @if $parsed != null {
+      @return parse-alpha($parsed);
+    }
+    @return null;
+  }
+
+  @return null;
+}
+
+@function error-message($type, $context: '', $details: ()) {
+  $base: map.get(
+    (
+      'invalid-color': 'Color name validation failed',
+      'invalid-step': 'Step validation failed',
+      'invalid-alpha': 'Alpha validation failed',
+      'invalid-format': 'Format validation failed',
+      'mixed-keys': 'Mixed key types detected',
+      'missing-key': 'Required key missing',
+    ),
+    $type
+  );
+
+  $context-msg: '';
+  @if $context != '' {
+    $context-msg: ' in #{$context}';
+  }
+  $detail-msg: '';
+  @if list.length($details) > 0 {
+    $detail-msg: ". #{join($details, '. ')}";
+  }
+
+  @return '#{$base}#{$context-msg}#{$detail-msg}';
+}
+
+@function get-available($primitives, $type: 'colors') {
+  @if $type == 'colors' {
+    @return map.keys($primitives);
+  } @else if $type == 'steps' {
+    @return map.keys($step-mapping);
+  }
+  @return ();
+}
+
+@function get-suggestions($input, $available) {
+  $suggestions: ();
+  $input-lower: string.to-lower-case(#{$input});
+
+  @each $option in $available {
+    $option-lower: string.to-lower-case(#{$option});
+    @if $option-lower == $input-lower and #{$option} != #{$input} {
+      $suggestions: list.append($suggestions, "Try: '#{$option}' (case sensitive)");
+    }
+  }
+
+  @return $suggestions;
+}
+
+@function validate-alpha($value, $context: '') {
+  $alpha: parse-alpha($value);
+  @if $alpha == null {
+    $details: (
+      "Invalid alpha: '#{$value}' (#{meta.type-of($value)})",
+      "Valid formats: 0.5, 500, '50%', '0.5'"
+    );
+    @error error-message('invalid-alpha', $context, $details);
+  }
+  @return $alpha;
+}
+
+@function debug-log($message, $enabled: $debug-color-resolution) {
+  @if $enabled {
+    @debug $message;
+  }
+  @return '';
+}
+
+@function debug-structure($map, $name: 'map') {
+  @if not $debug-color-resolution {
+    @return '';
+  }
+
+  $info: '#{$name}: #{list.length($map)} items';
+  @each $key, $value in $map {
+    $key-type: meta.type-of($key);
+    $value-type: meta.type-of($value);
+    @debug '  #{$key} (#{$key-type}): #{$value-type}';
+  }
+  @debug $info;
+  @return '';
+}
+
+@function parse-reference-params($content) {
+  $debug: debug-log("parse-reference-params: '#{$content}'");
+
+  $trimmed: trim($content);
+  $length: string.length($trimmed);
+
+  @if $length >= 2 and string.slice($trimmed, 1, 1) == "'" and string.slice($trimmed, -1, -1) == "'"
+  {
+    $trimmed: string.slice($trimmed, 2, -2);
+  } @else if
+    $length >=
+    2 and
+    string.slice($trimmed, 1, 1) ==
+    '"' and
+    string.slice($trimmed, -1, -1) ==
+    '"'
+  {
+    $trimmed: string.slice($trimmed, 2, -2);
+  }
+
+  $trimmed: trim($trimmed);
+
+  $comma-pos: string.index($trimmed, ',');
+  @if $comma-pos != null {
+    $path: trim(string.slice($trimmed, 1, $comma-pos - 1));
+    $args: trim(string.slice($trimmed, $comma-pos + 1));
+
+    $keyword-args: ();
+    $args-parts: split($args, ',');
+
+    @each $arg in $args-parts {
+      $arg-trimmed: trim($arg);
+      $colon-pos: string.index($arg-trimmed, ':');
+
+      @if $colon-pos != null {
+        $key: trim(string.slice($arg-trimmed, 1, $colon-pos - 1));
+        $value: trim(string.slice($arg-trimmed, $colon-pos + 1));
+
+        @if string.slice($key, 1, 1) == '$' {
+          $key: string.slice($key, 2);
+        }
+
+        $keyword-args: map.merge(
+          $keyword-args,
+          (
+            $key: $value,
+          )
+        );
+      }
+    }
+
+    @return ('path': $path, 'args': $keyword-args);
+  }
+
+  @return ('path': $trimmed, 'args': ());
+}
+
+@function split-path($path) {
+  $parts: ();
+  $current: '';
+  $length: string.length($path);
+  $in-quotes: false;
+  $quote-char: null;
+
+  @for $i from 1 through $length {
+    $char: string.slice($path, $i, $i);
+
+    @if ($char == "'" or $char == '"') and not $in-quotes {
+      $in-quotes: true;
+      $quote-char: $char;
+    } @else if $char == $quote-char and $in-quotes {
+      $in-quotes: false;
+      $quote-char: null;
+    } @else if $char == '.' and not $in-quotes {
+      @if $current != '' {
+        $parts: list.append($parts, $current);
+        $current: '';
+      }
+    } @else {
+      $current: $current + $char;
+    }
+  }
+
+  @if $current != '' {
+    $parts: list.append($parts, $current);
+  }
+
+  @return $parts;
+}
+
+@function path-to-token-name($path, $prefix: 'semantic') {
+  $parts: split-path($path);
+  $token-name: $prefix;
+
+  @each $part in $parts {
+    $token-name: '#{$token-name}-#{$part}';
+  }
+
+  @return $token-name;
+}
+
+@function get-nested-value($map, $path) {
+  $debug: debug-log('get-nested-value: #{$path}');
+
+  $parts: split-path($path);
+  $current: $map;
+
+  @each $part in $parts {
+    $trimmed-part: trim($part);
+
+    @if not is-valid-type($current, 'map') {
+      @return null;
+    }
+
+    @if not has-key($current, $trimmed-part) {
+      @return null;
+    }
+
+    $actual-key: get-key($current, $trimmed-part);
+    $current: map.get($current, $actual-key);
+  }
+
+  @return $current;
+}
+
+@function detect-circular-reference($path, $resolution-stack) {
+  @each $stack-path in $resolution-stack {
+    @if $stack-path == $path {
+      @return true;
+    }
+  }
+  @return false;
+}
+
+@function build-circular-reference-error($path, $resolution-stack) {
+  $chain: ();
+  $chain: list.append($chain, $path);
+
+  $cycle-start: null;
+  @for $i from list.length($resolution-stack) through 1 {
+    $stack-path: list.nth($resolution-stack, $i);
+    @if $stack-path == $path {
+      $cycle-start: $i;
+    }
+  }
+
+  @if $cycle-start != null {
+    @for $i from $cycle-start through list.length($resolution-stack) {
+      $stack-path: list.nth($resolution-stack, $i);
+      $chain: list.append($chain, $stack-path);
+    }
+  }
+
+  $chain-string: '';
+  @each $chain-path in $chain {
+    @if $chain-string != '' {
+      $chain-string: $chain-string + ' → ';
+    }
+    $chain-string: $chain-string + $chain-path;
+  }
+
+  @return "Circular reference detected while resolving '#{$path}': Reference path chain: #{$chain-string}";
+}
+
+@function extract-reference-paths-from-string($value) {
+  $paths: ();
+  $search: $value;
+
+  @while string.index($search, $reference-pattern) != null {
+    $start: string.index($search, $reference-pattern);
+    $end: string-index-after($search, $reference-end, $start + string.length($reference-pattern));
+
+    @if $end == null or $end <= $start {
+      @error "Malformed reference expression in '#{$value}'. Expected a closing '#{$reference-end}'.";
+    }
+
+    $content: string.slice($search, $start + string.length($reference-pattern), $end - 1);
+    $params: parse-reference-params($content);
+
+    @if $params == null or $params == '' {
+      @error "Malformed reference expression 'reference(#{$content})' in '#{$value}'.";
+    }
+
+    $path: $params;
+    @if meta.type-of($params) == 'map' {
+      $path: map.get($params, 'path');
+    }
+
+    @if $path == null or trim($path) == '' {
+      @error "Reference expression 'reference(#{$content})' is missing a token path.";
+    }
+
+    $paths: list.append($paths, $path);
+    $search: string.slice($search, $end + string.length($reference-end));
+  }
+
+  @return $paths;
+}
+
+@function extract-reference-paths($value) {
+  $paths: ();
+
+  @if meta.type-of($value) == 'string' and string.index($value, $reference-pattern) {
+    @each $path in extract-reference-paths-from-string($value) {
+      $paths: list.append($paths, $path);
+    }
+  } @else if meta.type-of($value) == 'list' {
+    @each $item in $value {
+      @each $path in extract-reference-paths($item) {
+        $paths: list.append($paths, $path);
+      }
+    }
+  } @else if is-valid-type($value, 'map') {
+    @each $key, $item in $value {
+      @each $path in extract-reference-paths($item) {
+        $paths: list.append($paths, $path);
+      }
+    }
+  }
+
+  @return $paths;
+}
+
+@function build-reference-graph($tokens, $prefix) {
+  $graph: ();
+
+  @each $token-name, $value in $tokens {
+    $dependencies: ();
+
+    @each $path in extract-reference-paths($value) {
+      $dependency: path-to-token-name($path, $prefix);
+
+      @if not map.has-key($tokens, $dependency) {
+        @error "Invalid reference in '#{$token-name}': Token path '#{$path}' does not exist (looked for '#{$dependency}').";
+      }
+
+      $dependencies: list.append($dependencies, $dependency);
+    }
+
+    $graph: map.merge(
+      $graph,
+      (
+        $token-name: $dependencies,
+      )
+    );
+  }
+
+  @return $graph;
+}
+
+@function build-reference-cycle-error($token-name, $stack) {
+  $cycle-start: list.index($stack, $token-name);
+  $chain: '';
+
+  @if $cycle-start != null {
+    @for $i from $cycle-start through list.length($stack) {
+      @if $chain != '' {
+        $chain: $chain + ' → ';
+      }
+      $chain: $chain + list.nth($stack, $i);
+    }
+  }
+
+  @if $chain != '' {
+    $chain: $chain + ' → ';
+  }
+  $chain: $chain + $token-name;
+
+  @return 'Runtime token reference cycle detected: #{$chain}';
+}
+
+@function validate-reference-node($token-name, $graph, $stack: ()) {
+  @if list.index($stack, $token-name) != null {
+    @error build-reference-cycle-error($token-name, $stack);
+  }
+
+  $next-stack: list.append($stack, $token-name);
+
+  @each $dependency in map.get($graph, $token-name) {
+    $valid: validate-reference-node($dependency, $graph, $next-stack);
+  }
+
+  @return true;
+}
+
+@function validate-reference-graph($tokens, $prefix) {
+  $graph: build-reference-graph($tokens, $prefix);
+
+  @each $token-name, $dependencies in $graph {
+    $valid: validate-reference-node($token-name, $graph);
+  }
+
+  @return true;
+}
+
+@function get-primitive($primitives, $color-name, $step) {
+  $debug: debug-log('get-primitive: #{$color-name}, #{$step}');
+
+  $valid: validate-map($primitives, 'get-primitive primitives');
+
+  @if not has-key($primitives, $color-name) {
+    $available: get-available($primitives, 'colors');
+    $suggestions: get-suggestions($color-name, $available);
+    $details: ('Available: #{$available}');
+    @each $suggestion in $suggestions {
+      $details: list.append($details, $suggestion);
+    }
+    @error error-message('invalid-color', "color '#{$color-name}'", $details);
+  }
+
+  $system-step: map.get($step-mapping, $step);
+  @if $system-step == null {
+    $available: get-available($primitives, 'steps');
+    $details: ('Available steps: #{$available}');
+    @error error-message('invalid-step', "step #{$step}", $details);
+  }
+
+  $actual-key: get-key($primitives, $color-name);
+  $scale: map.get($primitives, $actual-key);
+  $valid-scale: validate-map($scale, 'color scale');
+
+  @if not map.has-key($scale, $system-step) {
+    $available: ();
+    @each $std, $sys in $step-mapping {
+      @if map.has-key($scale, $sys) {
+        $available: list.append($available, $std);
+      }
+    }
+    $details: ("Available for '#{$color-name}': #{$available}");
+    @error error-message('invalid-step', "step #{$step}", $details);
+  }
+
+  $color: map.get($scale, $system-step);
+  @if not is-valid-type($color, 'color') {
+    @error "Expected color, got #{meta.type-of($color)} for #{$color-name}-#{$step}";
+  }
+
+  @return $color;
+}
+
+@function parse-rgb-string($str) {
+  $str: string.to-lower-case($str);
+  @if string.index($str, 'rgb(') == 1 {
+    $content: string.slice($str, 5, -2);
+    $parts: split($content, ',');
+    @if list.length($parts) == 3 {
+      $r: parse-number(trim(list.nth($parts, 1)));
+      $g: parse-number(trim(list.nth($parts, 2)));
+      $b: parse-number(trim(list.nth($parts, 3)));
+      @return rgb($r, $g, $b);
+    }
+  } @else if string.index($str, 'rgba(') == 1 {
+    $content: string.slice($str, 6, -2);
+    $parts: split($content, ',');
+    @if list.length($parts) == 4 {
+      $r: parse-number(trim(list.nth($parts, 1)));
+      $g: parse-number(trim(list.nth($parts, 2)));
+      $b: parse-number(trim(list.nth($parts, 3)));
+      $a: parse-number(trim(list.nth($parts, 4)));
+      @return rgba($r, $g, $b, $a);
+    }
+  }
+  @return $str;
+}
+
+@function resolve-reference(
+  $path,
+  $resolved-schema,
+  $resolution-stack: (),
+  $alpha-override: null,
+  $step-override: null,
+  $original-schema: null,
+  $primitives: null,
+  $prefix: 'semantic',
+  $emit-runtime-reference: true
+) {
+  $debug: debug-log('resolve-reference: #{$path}');
+
+  @if detect-circular-reference($path, $resolution-stack) {
+    $error-msg: build-circular-reference-error($path, $resolution-stack);
+    @error $error-msg;
+  }
+
+  $new-stack: list.append($resolution-stack, $path);
+
+  $token-name: path-to-token-name($path, $prefix);
+
+  $referenced-value: map.get($resolved-schema, $token-name);
+
+  @if $referenced-value == null {
+    @error "Invalid reference at '#{$path}': Token path '#{$path}' does not exist (looked for '#{$token-name}').";
+  }
+
+  @if $emit-runtime-reference and $alpha-override == null and $step-override == null {
+    @return token-var($token-name);
+  }
+
+  @if $step-override != null {
+    @if $original-schema == null or $primitives == null {
+      @error "Step override requires access to the original schema and primitives.";
+    }
+
+    $original-value: get-nested-value($original-schema, $path);
+
+    @if $original-value == null {
+      @error "Cannot find original semantic definition for path '#{$path}' when applying step override.";
+    }
+
+    @if meta.type-of($original-value) == 'map' {
+      $map-length: list.length($original-value);
+
+      @if $map-length == 1 {
+        $color-name: list.nth(map.keys($original-value), 1);
+        $original-step: map.get($original-value, $color-name);
+
+        @if has-key($primitives, $color-name) and meta.type-of($original-step) == 'number' {
+          $new-color: get-primitive($primitives, $color-name, $step-override);
+          $referenced-value: $new-color;
+        } @else {
+          @error "Cannot apply step override to non-color semantic definition at path '#{$path}'.";
+        }
+      } @else if $map-length == 2 and map.has-key($original-value, 'alpha') {
+        $alpha-value: map.get($original-value, 'alpha');
+        $color-name: null;
+        $original-step: null;
+
+        @each $k, $v in $original-value {
+          @if $k != 'alpha' {
+            $color-name: $k;
+            $original-step: $v;
+          }
+        }
+
+        @if $color-name and
+          has-key($primitives, $color-name) and
+          meta.type-of($original-step) ==
+          'number'
+        {
+          $base-color: get-primitive($primitives, $color-name, $step-override);
+          $alpha: validate-alpha($alpha-value, 'step override alpha DSL');
+          $referenced-value: rgba($base-color, $alpha);
+        } @else {
+          @error "Cannot apply step override to non-color semantic definition at path '#{$path}'.";
+        }
+      } @else {
+        @error "Cannot apply step override to complex semantic definition at path '#{$path}'.";
+      }
+    } @else if
+      meta.type-of($original-value) ==
+      'string' and
+      string.index($original-value, $reference-pattern)
+    {
+      $content: string.slice($original-value, string.index($original-value, '(') + 1, -1);
+      $params: parse-reference-params($content);
+
+      @if $params != null and meta.type-of($params) == 'map' {
+        $referenced-path: map.get($params, 'path');
+
+        $resolved-reference: resolve-reference(
+          $referenced-path,
+          $resolved-schema,
+          $resolution-stack,
+          null,
+          $step-override,
+          $original-schema,
+          $primitives,
+          $prefix,
+          false
+        );
+        $referenced-value: $resolved-reference;
+      } @else {
+        @error "Cannot apply step override to malformed reference at path '#{$path}'.";
+      }
+    } @else {
+      @error "Cannot apply step override to non-map semantic definition at path '#{$path}'.";
+    }
+  }
+
+  @if $alpha-override != null {
+    @if meta.type-of($referenced-value) ==
+      'string' and
+      string.index($referenced-value, $reference-pattern)
+    {
+      $resolved-reference: process-reference-calls(
+        $referenced-value,
+        $resolved-schema,
+        $resolution-stack,
+        $original-schema,
+        $primitives,
+        $prefix,
+        false
+      );
+      $referenced-value: $resolved-reference;
+    }
+
+    $is-color: false;
+    @if meta.type-of($referenced-value) == 'color' {
+      $is-color: true;
+    } @else if meta.type-of($referenced-value) == 'string' {
+      $value: string.to-lower-case($referenced-value);
+      @if string.index($value, 'rgb') {
+        $referenced-value: parse-rgb-string($referenced-value);
+        @if meta.type-of($referenced-value) == 'color' {
+          $is-color: true;
+        }
+      } @else if
+        string.index($value, '#') or
+        string.index($value, 'hsl') or
+        string.index($value, 'hwb') or
+        string.index($value, 'lab') or
+        string.index($value, 'lch') or
+        string.index($value, 'oklch')
+      {
+        $is-color: true;
+      }
+    }
+
+    @if not $is-color {
+      @error "Cannot apply alpha override to non-color value: '#{$referenced-value}' at path '#{$path}'. Alpha overrides can only be applied to color values.";
+    }
+
+    $referenced-value: rgba($referenced-value, $alpha-override);
+  }
+
+  @if meta.type-of($referenced-value) ==
+    'string' and
+    string.index($referenced-value, $reference-pattern)
+  {
+    $resolved-reference: process-reference-calls(
+      $referenced-value,
+      $resolved-schema,
+      $new-stack,
+      $original-schema,
+      $primitives,
+      $prefix,
+      $emit-runtime-reference
+    );
+    @return $resolved-reference;
+  }
+
+  @return $referenced-value;
+}
+
+@function process-reference-calls(
+  $string,
+  $resolved-schema,
+  $resolution-stack: (),
+  $original-schema: null,
+  $primitives: null,
+  $prefix: 'semantic',
+  $emit-runtime-references: true
+) {
+  $result: $string;
+  $iteration-count: 0;
+  $max-iterations: 100;
+
+  @while string.index($result, $reference-pattern) != null and $iteration-count < $max-iterations {
+    $iteration-count: $iteration-count + 1;
+
+    $start: string.index($result, $reference-pattern);
+    $end: string-index-after($result, $reference-end, $start + string.length($reference-pattern));
+
+    @if $start == null or $end == null or $end <= $start {
+      @error "Malformed reference expression in '#{$result}'. Expected a closing '#{$reference-end}'.";
+    }
+
+    $content: string.slice($result, $start + string.length($reference-pattern), $end - 1);
+    $params: parse-reference-params($content);
+
+    @if $params == null or $params == '' {
+      @error "Malformed reference expression 'reference(#{$content})' in '#{$result}'.";
+    } @else {
+      $alpha-override: null;
+      $step-override: null;
+      @if $params != null and meta.type-of($params) == 'map' and map.has-key($params, 'args') {
+        $args: map.get($params, 'args');
+        @if meta.type-of($args) == 'map' and map.has-key($args, 'alpha') {
+          $alpha-value: map.get($args, 'alpha');
+          $alpha-override: parse-alpha($alpha-value);
+          @if $alpha-override == null {
+            @error "Invalid alpha value in reference: '#{$alpha-value}'";
+          }
+        }
+        @if meta.type-of($args) == 'map' and map.has-key($args, 'step') {
+          $step-value: map.get($args, 'step');
+          $step-override: parse-number($step-value);
+          @if $step-override == null {
+            @error "Invalid step value in reference: '#{$step-value}'";
+          }
+        }
+      }
+
+      $path: $params;
+      @if $params != null and meta.type-of($params) == 'map' {
+        $path: map.get($params, 'path');
+      }
+      $resolved-value: resolve-reference(
+        $path,
+        $resolved-schema,
+        $resolution-stack,
+        $alpha-override,
+        $step-override,
+        $original-schema,
+        $primitives,
+        $prefix,
+        $emit-runtime-references
+      );
+
+      $before: string.slice($result, 1, $start - 1);
+      $after: string.slice($result, $end + string.length($reference-end));
+      $result: '#{$before}#{$resolved-value}#{$after}';
+    }
+  }
+
+  @if string.index($result, $reference-pattern) != null {
+    @error "Unresolved reference expression in '#{$result}' after #{$iteration-count} iterations.";
+  }
+
+  @return string.unquote($result);
+}
+
+@function process-reference-value(
+  $value,
+  $resolved-schema,
+  $resolution-stack: (),
+  $original-schema: null,
+  $primitives: null,
+  $prefix: 'semantic'
+) {
+  @if meta.type-of($value) == 'string' and string.index($value, $reference-pattern) {
+    @return process-reference-calls(
+      $value,
+      $resolved-schema,
+      $resolution-stack,
+      $original-schema,
+      $primitives,
+      $prefix
+    );
+  }
+
+  @if is-valid-type($value, 'map') {
+    @return process-references($value, $original-schema, $primitives, $prefix);
+  }
+
+  @if meta.type-of($value) == 'list' {
+    $processed-list: empty-list-like($value);
+
+    @each $item in $value {
+      $processed-item: process-reference-value(
+        $item,
+        $resolved-schema,
+        $resolution-stack,
+        $original-schema,
+        $primitives,
+        $prefix
+      );
+      $processed-list: append-like($processed-list, $processed-item, $value);
+    }
+
+    @return $processed-list;
+  }
+
+  @return $value;
+}
+
+@function process-references(
+  $resolved-schema,
+  $original-schema: null,
+  $primitives: null,
+  $prefix: 'semantic'
+) {
+  $debug: debug-log(
+    'process-references: processing schema with #{list.length($resolved-schema)} top-level keys'
+  );
+
+  $processed: ();
+
+  @each $key, $value in $resolved-schema {
+    $processed-value: process-reference-value(
+      $value,
+      $resolved-schema,
+      (),
+      $original-schema,
+      $primitives,
+      $prefix
+    );
+    $processed: map.merge(
+      $processed,
+      (
+        $key: $processed-value,
+      )
+    );
+  }
+
+  @return $processed;
+}
+
+@function parse-resolve-params($content, $primitives) {
+  $debug: debug-log("parse-resolve-params: '#{$content}'");
+
+  $parts: split($content, ',');
+  @if list.length($parts) != 3 {
+    @return null;
+  }
+
+  $color-name: trim(list.nth($parts, 1));
+  $step-str: trim(list.nth($parts, 2));
+  $alpha-str: trim(list.nth($parts, 3));
+
+  @if string.index($color-name, 'var(') or
+    string.index($color-name, '--') or
+    string.index($color-name, ' ') or
+    string.index($color-name, '(')
+  {
+    @return null;
+  }
+
+  $step: parse-number($step-str);
+  @if $step == null or math.unit($step) != '' {
+    @return null;
+  }
+
+  $alpha: parse-alpha($alpha-str);
+  @if $alpha == null {
+    @return null;
+  }
+
+  @return ('color': $color-name, 'step': $step, 'alpha': $alpha);
+}
+
+@function process-resolve-calls($string, $primitives) {
+  $result: $string;
+  $start: string.index($result, $resolve-pattern);
+  $continue: true;
+
+  @while $start != null and $continue {
+    $end: string.index($result, $resolve-end);
+    @if $end == null {
+      @return $result;
+    }
+
+    $content: string.slice($result, $start + string.length($resolve-pattern), $end - 1);
+
+    @if string.index($content, ',') != null {
+      $params: parse-resolve-params($content, $primitives);
+
+      @if $params != null {
+        $color: get-primitive($primitives, map.get($params, 'color'), map.get($params, 'step'));
+        $alpha: map.get($params, 'alpha');
+        $final-color: $color;
+        @if $alpha != 1 {
+          $final-color: rgba($color, $alpha);
+        }
+
+        $before: string.slice($result, 1, $start - 1);
+        $after: string.slice($result, $end + string.length($resolve-end));
+        $result: '#{$before}#{$final-color}#{$after}';
+        $start: string.index($result, $resolve-pattern);
+      } @else {
+        $start: string.index($result, $resolve-pattern, $start + 1);
+      }
+    } @else {
+      $start: string.index($result, $resolve-pattern, $start + 1);
+    }
+  }
+
+  @return string.unquote($result);
+}
+
+@function resolve-semantic($value, $primitives) {
+  @if not is-valid-type($value, 'map') {
+    @return $value;
+  }
+
+  $length: list.length($value);
+
+  @if $length == 2 and map.has-key($value, 'alpha') {
+    $alpha-value: map.get($value, 'alpha');
+    $color-name: null;
+    $step: null;
+
+    @each $key, $val in $value {
+      @if $key != 'alpha' {
+        $color-name: $key;
+        $step: $val;
+      }
+    }
+
+    @if $color-name and $step and has-key($primitives, $color-name) {
+      $base-color: get-primitive($primitives, $color-name, $step);
+      $alpha: validate-alpha($alpha-value, 'alpha DSL');
+      $result: rgba($base-color, $alpha);
+      @return $result;
+    } @else if $color-name and not has-key($primitives, $color-name) {
+      $available: get-available($primitives, 'colors');
+      $details: ("Invalid color name: '#{$color-name}'", 'Available colors: #{$available}');
+      @error error-message('invalid-color', "alpha DSL", $details);
+    }
+  }
+
+  @if $length == 1 {
+    $color-name: list.nth(map.keys($value), 1);
+    $step: map.get($value, $color-name);
+    @return get-primitive($primitives, $color-name, $step);
+  }
+
+  @return $value;
+}
+
+@function resolve-value($value, $primitives) {
+  @if $value == null {
+    @return null;
+  }
+
+  @if meta.type-of($value) == 'list' {
+    $resolved-list: list.join(
+      (),
+      (),
+      $separator: list.separator($value),
+      $bracketed: list.is-bracketed($value)
+    );
+    @each $item in $value {
+      $resolved-item: resolve-value($item, $primitives);
+      $resolved-list: list.append(
+        $resolved-list,
+        $resolved-item,
+        $separator: list.separator($value)
+      );
+    }
+    @return $resolved-list;
+  }
+
+  @if meta.type-of($value) == 'map' {
+    @return resolve-semantic($value, $primitives);
+  }
+
+  @if meta.type-of($value) == 'string' {
+    @if string.index($value, $resolve-pattern) {
+      @return process-resolve-calls($value, $primitives);
+    }
+    @return string.unquote($value);
+  }
+
+  @return $value;
+}
+
+@function resolve-schema($data, $primitives) {
+  @if not is-valid-type($data, 'map') {
+    @return resolve-value($data, $primitives);
+  }
+
+  $resolved: ();
+
+  @each $key, $value in $data {
+    @if is-valid-type($value, 'map') {
+      $value-length: list.length($value);
+
+      @if $value-length == 1 {
+        $color-name: list.nth(map.keys($value), 1);
+        $step: map.get($value, $color-name);
+
+        @if has-key($primitives, $color-name) and meta.type-of($step) == 'number' {
+          $resolved-value: resolve-value($value, $primitives);
+          $resolved: map.merge(
+            $resolved,
+            (
+              $key: $resolved-value,
+            )
+          );
+        } @else {
+          $nested: resolve-schema($value, $primitives);
+          $resolved: map.merge(
+            $resolved,
+            (
+              $key: $nested,
+            )
+          );
+        }
+      } @else if $value-length == 2 and map.has-key($value, 'alpha') {
+        $alpha-value: map.get($value, 'alpha');
+        $color-name: null;
+        $step: null;
+
+        @each $k, $v in $value {
+          @if $k != 'alpha' {
+            $color-name: $k;
+            $step: $v;
+          }
+        }
+
+        @if $color-name and not has-key($primitives, $color-name) {
+          $available: get-available($primitives, 'colors');
+          $details: (
+            "Invalid color name in alpha DSL: '#{$color-name}'",
+            'Available colors: #{$available}'
+          );
+          @error error-message('invalid-color', "alpha DSL validation", $details);
+        }
+
+        @if $color-name and has-key($primitives, $color-name) and meta.type-of($step) == 'number' {
+          $resolved-value: resolve-value($value, $primitives);
+          $resolved: map.merge(
+            $resolved,
+            (
+              $key: $resolved-value,
+            )
+          );
+        } @else {
+          $nested: resolve-schema($value, $primitives);
+          $resolved: map.merge(
+            $resolved,
+            (
+              $key: $nested,
+            )
+          );
+        }
+      } @else {
+        $nested: resolve-schema($value, $primitives);
+        $resolved: map.merge(
+          $resolved,
+          (
+            $key: $nested,
+          )
+        );
+      }
+    } @else if meta.type-of($value) == 'list' {
+      $resolved-list: list.join(
+        (),
+        (),
+        $separator: list.separator($value),
+        $bracketed: list.is-bracketed($value)
+      );
+      @each $item in $value {
+        $resolved-item: resolve-value($item, $primitives);
+        $resolved-list: list.append(
+          $resolved-list,
+          $resolved-item,
+          $separator: list.separator($value)
+        );
+      }
+      $resolved: map.merge(
+        $resolved,
+        (
+          $key: $resolved-list,
+        )
+      );
+    } @else {
+      $resolved-value: resolve-value($value, $primitives);
+      $resolved: map.merge(
+        $resolved,
+        (
+          $key: $resolved-value,
+        )
+      );
+    }
+  }
+
+  @return $resolved;
+}
+
+@function flatten-tokens($data, $prefix) {
+  $tokens: ();
+
+  @each $key, $value in $data {
+    $token-name: '#{$prefix}-#{$key}';
+
+    @if is-valid-type($value, 'map') {
+      $nested: flatten-tokens($value, $token-name);
+      $tokens: map.merge($tokens, $nested);
+    } @else if meta.type-of($value) == 'list' {
+      $tokens: map.merge(
+        $tokens,
+        (
+          $token-name: $value,
+        )
+      );
+    } @else {
+      $tokens: map.merge(
+        $tokens,
+        (
+          $token-name: $value,
+        )
+      );
+    }
+  }
+
+  @return $tokens;
+}
+
+@function expand-brand($brand-colors, $primitives) {
+  $expanded: ();
+
+  @each $role, $color in $brand-colors {
+    @if $color != null and has-key($primitives, $role) {
+      $actual-key: get-key($primitives, $role);
+      $scale: map.get($primitives, $actual-key);
+      $role-tokens: ();
+
+      @each $system-step, $color-value in $scale {
+        @if is-valid-type($system-step, 'number') and is-valid-type($color-value, 'color') {
+          @each $std, $sys in $step-mapping {
+            @if $sys == $system-step {
+              $role-tokens: map.merge(
+                $role-tokens,
+                (
+                  $std: $color-value,
+                )
+              );
+            }
+          }
+        }
+      }
+
+      $expanded: map.merge(
+        $expanded,
+        (
+          $role: $role-tokens,
+        )
+      );
+    }
+  }
+
+  @return $expanded;
+}
+
+@function schema-brand-colors($schema) {
+  @if not map.has-key($schema, 'reference') {
+    @return ();
+  }
+
+  $reference: map.get($schema, 'reference');
+
+  @if not is-valid-type($reference, 'map') or not map.has-key($reference, 'color') {
+    @return ();
+  }
+
+  $color: map.get($reference, 'color');
+
+  @if is-valid-type($color, 'map') and map.has-key($color, 'brand') {
+    @return map.get($color, 'brand');
+  }
+
+  @return ();
+}
+
+@function interpolate($color-name, $step, $alpha: 1) {
+  @return 'var(#{$color-name}, #{$step}, #{$alpha}):';
+}
+
+@function reference($path, $alpha: null, $step: null) {
+  $args: ();
+  @if $alpha != null {
+    $args: list.append($args, '$alpha: #{$alpha}');
+  }
+  @if $step != null {
+    $args: list.append($args, '$step: #{$step}');
+  }
+
+  @if list.length($args) > 0 {
+    $args-string: '';
+    @each $arg in $args {
+      @if $args-string != '' {
+        $args-string: $args-string + ', ';
+      }
+      $args-string: $args-string + $arg;
+    }
+    @return 'reference(#{$path}, #{$args-string})';
+  }
+
+  @return 'reference(#{$path})';
+}
+
+@function process-semantic-schema($schema, $primitives: null, $prefix: 'semantic') {
+  $valid-schema: validate-map($schema, 'semantic schema');
+
+  $brand-colors: schema-brand-colors($schema);
+
+  @if $primitives == null {
+    @if list.length($brand-colors) == 0 {
+      @error "No brand colors and no primitives provided";
+    }
+    $primitives: colors.generate-primitives-from-map($brand-colors);
+  }
+
+  $valid-primitives: validate-map($primitives, 'primitives');
+  $debug: debug-structure($primitives, 'primitives');
+
+  $tokens: ();
+
+  @if list.length($brand-colors) > 0 {
+    $brand-expanded: expand-brand($brand-colors, $primitives);
+
+    @each $role, $role-data in $brand-expanded {
+      @each $step, $value in $role-data {
+        $tokens: map.merge(
+          $tokens,
+          (
+            '#{$prefix}-reference-color-#{$role}-#{$step}': $value,
+          )
+        );
+      }
+    }
+  }
+
+  @each $category, $category-data in $schema {
+    @if is-valid-type($category-data, 'map') {
+      $map-length: list.length($category-data);
+      @if $map-length == 2 and map.has-key($category-data, 'alpha') {
+        $resolved: resolve-value($category-data, $primitives);
+        $tokens: map.merge(
+          $tokens,
+          (
+            '#{$prefix}-#{$category}': $resolved,
+          )
+        );
+      } @else {
+        $resolved: resolve-schema($category-data, $primitives);
+        $flattened: flatten-tokens($resolved, '#{$prefix}-#{$category}');
+        $tokens: map.merge($tokens, $flattened);
+      }
+    } @else {
+      $resolved: resolve-value($category-data, $primitives);
+      $tokens: map.merge(
+        $tokens,
+        (
+          '#{$prefix}-#{$category}': $resolved,
+        )
+      );
+    }
+  }
+
+  $valid-reference-graph: validate-reference-graph($tokens, $prefix);
+  $tokens-with-references: process-references($tokens, $schema, $primitives, $prefix);
+
+  @return $tokens-with-references;
+}
+
+@mixin export-tokens($tokens) {
+  @each $name, $value in $tokens {
+    --#{$name}: #{$value};
+  }
+}
+
+@mixin export-semantic-theme($schema, $primitives: null, $prefix: 'semantic') {
+  $tokens: process-semantic-schema($schema, $primitives, $prefix);
+  @include export-tokens($tokens);
+}
+
+// $example-schema: (
+//   brand: (
+//     primary: #000000
+//   ),
+
+//   basic-value: (primary: 700, alpha: 0.95),
+//   basic-value2: (primary: 700, alpha: 95%),
+
+//   interpolated-string-value: 'test #{interpolate(primary, 700, 0.95)}',
+
+//   nested-interpolation: (
+//     value: reference('interpolated-string-value')
+//   ),
+
+//   adjusted-alpha-reference: reference('basic-value', $alpha: 85%),
+//   adjusted-step-reference: reference('basic-value', $step: 50),
+
+//   example: (
+//     basic-reference: reference('basic-value'),
+//     nested-basic-reference: reference('nested-interpolation.value'),
+
+//     interpolated-gradient: 'linear-gradient(90deg, #{reference("basic-value")} 0%, transparent 100%)',
+//     multi-ref-string: 'Refs: #{reference("basic-value")}, #{reference("nested-interpolation.value")}',
+
+//     nested-gradient: 'radial-gradient(ellipse at 30% 80%, #{reference("basic-value")} 0%, transparent 40%)',
+//     list-of-references: (reference('basic-value'), reference('nested-interpolation.value')),
+//     complex-interpolation: 'linear-gradient(#{interpolate(primary, 700, 0.5)}, #{reference("basic-value")})',
+//     quoted-reference: 'This is "#{reference("basic-value")}" inside quotes',
+
+//     many-refs: (
+//       a: reference('basic-value'),
+//       b: reference('example.many-refs.a'),
+//       c: reference('example.many-refs.b'),
+//       d: reference('example.many-refs.c'),
+//       e: reference('example.many-refs.d')
+//     )
+//   )
+// );
+
+// :root {
+//   @include export-semantic-theme($example-schema);
+// }

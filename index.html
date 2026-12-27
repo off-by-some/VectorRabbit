@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Free PNG to SVG converter, open source | VectorRabbit</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Turn any PNG, JPG or WebP into a clean SVG you can edit. Free and open source, with no account and no watermark, and your picture never leaves your device."
+    />
+    <meta
+      name="keywords"
+      content="free image to SVG converter, PNG to SVG, JPG to SVG, WebP to SVG, image to vector, picture to vector, free vectorizer, vectorize image, image tracer, raster to vector, bitmap to vector, SVG converter, SVG editor, logo to SVG, no sign up, no watermark"
+    />
+    <meta name="author" content="Cassidy Bridges" />
+    <meta name="application-name" content="VectorRabbit" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href="https://off-by-some.github.io/VectorRabbit/" />
+
+    <!-- Link previews. The picture comes from `npm run generate:social`. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VectorRabbit" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://off-by-some.github.io/VectorRabbit/" />
+    <meta property="og:title" content="Pixels in. Vectors out." />
+    <meta
+      property="og:description"
+      content="A free, open source PNG to SVG converter that runs in your browser."
+    />
+    <meta property="og:image" content="https://off-by-some.github.io/VectorRabbit/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The VectorRabbit rabbit beside the words: Free image to SVG converter"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Pixels in. Vectors out." />
+    <meta
+      name="twitter:description"
+      content="A free, open source PNG to SVG converter that runs in your browser."
+    />
+    <meta name="twitter:image" content="https://off-by-some.github.io/VectorRabbit/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="The VectorRabbit rabbit beside the words: Free image to SVG converter"
+    />
+
+    <!-- Saved to a home screen -->
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="VectorRabbit" />
+    <meta name="theme-color" content="#f0665a" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "VectorRabbit",
+        "alternateName": ["Vector Rabbit", "VectorRabbit image to SVG converter"],
+        "url": "https://off-by-some.github.io/VectorRabbit/",
+        "image": "https://off-by-some.github.io/VectorRabbit/og.png",
+        "description": "Turns PNG, JPG and WebP pictures into SVGs you can edit, in the browser.",
+        "applicationCategory": "DesignApplication",
+        "applicationSubCategory": "Image to SVG converter",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebAssembly",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "license": "https://github.com/off-by-some/VectorRabbit/blob/main/LICENSE",
+        "sameAs": "https://github.com/off-by-some/VectorRabbit",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "featureList": [
+          "Convert PNG, JPG and WebP images to SVG",
+          "Trace pictures in the browser, without uploading them",
+          "Choose a palette of 2 to 24 colors",
+          "Select, group, recolor and remove shapes",
+          "Save as SVG, PNG, JPG or WebP at any size"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "Cassidy Bridges",
+          "url": "https://off-by-some.github.io/web/"
+        }
+      }
+    </script>
+    <!-- icon -->
+    <!-- styles -->
+    <script>
+      // Opening a project directly: don't flash the landing page first.
+      if (location.hash.startsWith('#/')) document.documentElement.classList.add('resuming');
+      // The rabbit runs in, so he isn't there before that. Without a script he just sits there.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.documentElement.classList.add('expecting');
+    </script>
+  </head>
+  <body>
+    <!-- art -->
+    <div id="app"><!-- app --></div>
+    <script type="module" src="/src/main.ts"></script>
+    <!-- engine -->
+  </body>
+</html>

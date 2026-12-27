@@ -1,0 +1,220 @@
+@use '../lib/themes' as themes;
+
+// What things mean. Components read these and nothing else.
+// The values here are for a stacked screen; _responsive.scss says what changes elsewhere.
+
+@function ref($path, $alpha: null) {
+  @return themes.reference('reference.#{$path}', $alpha);
+}
+
+$theme: (
+  color: (
+    text: (
+      primary: ref('color.brand.carbon'),
+      secondary: ref('color.brand.slate'),
+      inverse: ref('color.white'),
+      // On the brand color.
+      on-brand: ref('color.brand.carbon'),
+      on-brand-strong: ref('color.white'),
+      on-highlight: ref('color.brand.carbon'),
+      on-soil: ref('color.white'),
+      on-soil-soft: ref('color.mist.3'),
+    ),
+    surface: (
+      page: ref('color.brand.glacier'),
+      raised: ref('color.white'),
+      sunken: ref('color.brand.glacier'),
+      stage: ref('color.mist.1'),
+      stage-deep: ref('color.mist.4'),
+      hover: ref('color.mist.2'),
+      selected: ref('color.poppies.blush'),
+      inverse: ref('color.brand.carbon'),
+      brand: ref('color.poppies.field'),
+      highlight: ref('color.brand.marigold'),
+      soil: ref('color.earth.soil'),
+      tunnel: ref('color.earth.tunnel'),
+      scrim: ref('color.brand.carbon', $alpha: 50%),
+    ),
+    action: (
+      background: ref('color.brand.carbon'),
+      text: ref('color.white'),
+      icon: ref('color.brand.marigold'),
+      disabled: ref('color.mist.3'),
+    ),
+    accent: ref('color.brand.poppy'),
+    border: (
+      default: ref('color.mist.4'),
+      field: ref('color.mist.7'),
+      swatch: ref('color.brand.carbon', $alpha: 20%),
+    ),
+    icon: (
+      idle: ref('color.mist.6'),
+    ),
+    // The checkerboard behind see-through pictures and colors.
+    transparency: (
+      light: ref('color.white'),
+      dark: ref('color.mist.3'),
+      // Behind small drawings of single shapes, which can be any color.
+      thumb: ref('color.mist.5'),
+    ),
+    // Marks drawn over someone's picture. They can't rely on the theme for contrast.
+    marks: (
+      line: ref('color.brand.poppy'),
+      halo: ref('color.white'),
+      fill: ref('color.brand.poppy', $alpha: 14%),
+      handle: ref('color.brand.carbon'),
+    ),
+    // The coats and scenery in assets/art.
+    art: (
+      ink: ref('color.brand.carbon'),
+      paper: ref('color.white'),
+      accent: ref('color.brand.poppy'),
+      accent-soft: ref('color.poppies.field'),
+      hill: ref('color.poppies.deep'),
+      gold: ref('color.brand.marigold'),
+      gold-deep: ref('color.marigolds.deep'),
+      stone: ref('color.mist.2'),
+      stone-deep: ref('color.mist.5'),
+    ),
+  ),
+
+  // Text by the job it does. Small text has a floor in px, so it stays readable
+  // when the page is at its smallest.
+  type: (
+    hero: min(6.5rem, 15vw),
+    // A chapter of the landing page, and the words under it.
+    chapter: clamp(2.25rem, 7vw, 3.75rem),
+    intro: clamp(1.125rem, 2.5vw, 1.375rem),
+    title: 2rem,
+    headline: 1.875rem,
+    name: 1.1875rem,
+    heading: 1.25rem,
+    lead: 1.25rem,
+    emphasis: 1.125rem,
+    body: 1rem,
+    detail: max(0.9375rem, 13px),
+    caption: max(0.875rem, 12.5px),
+  ),
+
+  // How a page is laid out. `align` and `justify` go together: a stack is centered,
+  // and columns start at the same edge. `opposite` is the far side.
+  layout: (
+    align: center,
+    justify: center,
+    opposite: center,
+    spread: center,
+    gutter: 1.25rem,
+    // Between the links in the top bar.
+    nav: 1rem,
+    // Content stops here; backgrounds carry on to the edges.
+    content: 82rem,
+    // A single column of reading or controls.
+    column: 26.25rem,
+    section: 3.5rem,
+    columns: (
+      shelf: 2,
+    ),
+  ),
+
+  focus: (
+    outline: 3px solid themes.reference('theme.color.text.primary'),
+    offset: 2px,
+  ),
+
+  shadow: (
+    floating: (
+      0 0 0 1px ref('color.brand.carbon', $alpha: 12%),
+      0 0.25rem 0.875rem ref('color.brand.carbon', $alpha: 14%),
+    ),
+  ),
+);
+
+$component: (
+  control: (
+    size: 2.75rem,
+    size-lg: 3.5rem,
+    size-xl: 4.5rem,
+  ),
+  swatch: (
+    size: 2.75rem,
+    columns: 6,
+  ),
+  option: (
+    size: 3.5rem,
+    columns: 4,
+    align: center,
+    text: 1.125rem,
+    detail: none,
+  ),
+);
+
+$feature: (
+  header: 5rem,
+  // The landing page: pictures of one rabbit, each beside or between its words.
+  landing: (
+    align: center,
+    columns: minmax(0, 1fr),
+    gap: 1.75rem,
+    // Above and below every chapter, and between what is in it.
+    space: clamp(3.5rem, 9vw, 5.25rem),
+    row: clamp(1.5rem, 4vw, 2.5rem),
+    // Cards beside the pictures.
+    tool: 30rem,
+    laptop: clamp(11.875rem, 30vw, 16.25rem),
+    chooser: 30rem,
+  ),
+  meadow: (
+    height: clamp(14.375rem, 25vw, 22.5rem),
+  ),
+  // How tall the rabbit is in each picture.
+  rabbit: (
+    whole: clamp(23.75rem, 72vw, 38.75rem),
+    apart: clamp(23.75rem, 72vw, 38.75rem),
+    joined: 38.75rem,
+  ),
+  compare: (
+    height: clamp(26.25rem, 44vw, 41.25rem),
+  ),
+  van: (
+    width: min(88vw, 40rem),
+    // From the road up, and the air between that and the buttons.
+    scene: calc(min(88vw, 40rem) * 0.62 + 2.75rem),
+    above: 1.5rem,
+    // How far it comes, and how far that turns the wheels.
+    drive: 108vw,
+    turns: 830deg,
+  ),
+  burrow: (
+    columns: minmax(0, 27.5rem),
+    gap: 2.75rem,
+    carrots: 0.55,
+  ),
+  workspace: (
+    header: 4.25rem,
+    // Beside the picture, or under it.
+    panel: 21.75rem,
+    // Under it, controls keep to a column this wide.
+    column: 30rem,
+    facts: none,
+  ),
+  stage: (
+    // Kept clear above and below the picture in every step, so it never has to move.
+    band: 4.25rem,
+    side: 1rem,
+    edge: 0.5rem,
+    // Beside the middle of the bottom band, for the zoom buttons when there are any.
+    corner: 0,
+    corner-snug: 0,
+  ),
+  steps: (
+    tray: transparent,
+    current: themes.reference('theme.color.surface.sunken'),
+    current-text: themes.reference('theme.color.text.primary'),
+  ),
+);
+
+$tokens: (
+  theme: $theme,
+  component: $component,
+  feature: $feature,
+);

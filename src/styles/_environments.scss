@@ -1,0 +1,67 @@
+// Every screen the site knows about, in one place. Components never write a screen-size
+// query of their own: they read tokens, and foundations/_responsive.scss changes the tokens.
+@use 'sass:map';
+
+$environments: (
+  // Side by side: anything wider than tall, squarish windows with some width to them, and
+  // very wide ones. Everything else is stacked: phones, upright tablets, tall windows.
+  wide:
+    '(min-width: 34rem) and (min-aspect-ratio: 1/1), (min-width: 48rem) and (min-aspect-ratio: 4/5), (min-width: 75rem)',
+
+  // The landing page's own switch. Its columns hold big pictures beside big words, so they need
+  // more room than a picture and its panel do. Always inside `wide`.
+  spread:
+    '(min-width: 34rem) and (min-aspect-ratio: 3/2), (min-width: 62.5rem) and (min-aspect-ratio: 4/5), (min-width: 75rem)',
+
+  // The landing page on a phone held sideways: its words and its button share the first screen.
+  low: '(min-width: 34rem) and (min-aspect-ratio: 3/2) and (max-height: 30rem)',
+
+  // Two of the rabbit's rooms fit beside each other, and three don't.
+  paired:
+    '(min-width: 40rem) and (max-width: 62.49rem), (min-width: 34rem) and (max-width: 62.49rem) and (max-height: 30rem), (min-width: 40rem) and (max-width: 74.99rem) and (max-aspect-ratio: 799/1000)',
+
+  // Three rooms to a row, with tunnels between them: `spread`, where they aren't `paired`.
+  burrowed: '(min-width: 62.5rem) and (min-aspect-ratio: 4/5), (min-width: 75rem)',
+
+  // Side by side with little height: phones held sideways, squat windows.
+  short: '(min-width: 34rem) and (min-aspect-ratio: 1/1) and (max-height: 34rem)',
+
+  // Room in the top bar for words where an icon would do.
+  roomy: '(min-width: 60rem)',
+
+  // Fingers. Controls keep a size they can hit, however small the screen.
+  touch: '(pointer: coarse)',
+);
+
+@function query($name) {
+  @if not map.has-key($environments, $name) {
+    @error 'Unknown environment "#{$name}". Choose from: #{map.keys($environments)}';
+  }
+  @return map.get($environments, $name);
+}
+
+// For the rare rule a token can't express, such as a different set of grid areas.
+@mixin when($name) {
+  @media #{query($name)} {
+    @content;
+  }
+}
+
+// The picture's stage shares its edges between the step's tools and the zoom controls. How much
+// fits there depends on the stage, not the screen, so these measure the stage itself.
+$stage-widths: (
+  // No room for the zoom percentage.
+  snug: 44rem,
+
+  // No room for zoom controls at all. Wheel, pinch and keys still work.
+  tight: 36rem,
+
+  // The smallest phones: tools make room for each other.
+  slim: 22rem,
+);
+
+@mixin stage($name) {
+  @container stage (max-width: #{map.get($stage-widths, $name)}) {
+    @content;
+  }
+}

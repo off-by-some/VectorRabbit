@@ -1,0 +1,65 @@
+@use 'sass:map';
+@use 'sass:meta';
+@use '../environments';
+@use '../lib/colors';
+@use '../lib/merge' as *;
+@use '../lib/themes' as themes;
+@use './reference' as *;
+@use './responsive' as *;
+@use './semantic' as *;
+@use './themes' as catalog;
+
+// Writes the tokens as custom properties: all of them once, and then, for each environment
+// and theme, only the ones that end up different. You should rarely need to open this file.
+
+$schema: map.merge(
+  (
+    reference: $reference,
+  ),
+  $tokens
+);
+$primitives: colors.generate-primitives-from-map(map.get($reference, color, brand));
+$base: themes.process-semantic-schema($schema, $primitives, 'token');
+
+// An override for a token that doesn't exist is a typo, and would silently do nothing.
+@function check-overrides($defaults, $overrides, $where) {
+  @each $key, $value in $overrides {
+    @if not map.has-key($defaults, $key) {
+      @error '#{$where} changes a token that does not exist: #{$key}';
+    }
+    @if meta.type-of($value) == 'map' and meta.type-of(map.get($defaults, $key)) == 'map' {
+      $checked: check-overrides(map.get($defaults, $key), $value, '#{$where}.#{$key}');
+    }
+  }
+  @return true;
+}
+
+@mixin export-changes($overrides, $where) {
+  $checked: check-overrides($schema, $overrides, $where);
+  $changed: themes.process-semantic-schema(merge-theme($schema, $overrides), $primitives, 'token');
+  // Named outright, or changed by following one that was.
+  $named: themes.flatten-tokens($overrides, 'token');
+  @each $name, $value in $changed {
+    @if map.has-key($named, $name) or meta.inspect($value) != meta.inspect(map.get($base, $name)) {
+      --#{$name}: #{$value};
+    }
+  }
+}
+
+:root {
+  @include themes.export-tokens($base);
+}
+
+@each $name, $overrides in $responsive {
+  @include environments.when($name) {
+    :root {
+      @include export-changes($overrides, $name);
+    }
+  }
+}
+
+@each $name, $overrides in catalog.$themes {
+  [data-theme='#{$name}'] {
+    @include export-changes($overrides, $name);
+  }
+}

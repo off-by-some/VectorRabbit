@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250">
+<path style="fill:var(--token-theme-color-art-gold)" d="M-4 -4H404V254H-4Z"/>
+<path style="fill:var(--token-theme-color-surface-tunnel)" d="M-4 206V124H0A34 42 0 0 1 34 166V206ZM404 206V124H400A34 42 0 0 0 366 166V206Z"/>
+<path style="fill:var(--token-theme-color-art-gold-deep)" d="M-4 206H404V254H-4Z"/>
+<path style="stroke:var(--token-theme-color-art-ink)" d="M118 0V34" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle style="fill:var(--token-theme-color-art-paper)" cx="118" cy="54" r="8"/>
+<path style="fill:var(--token-theme-color-art-ink)" d="M92 54A26 24 0 0 1 144 54Z"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="190" y="46" width="98" height="70" rx="3"/>
+<rect style="fill:var(--token-theme-color-art-stone)" x="196" y="52" width="86" height="58" rx="0"/>
+<g clip-path="url(#den-bedroom-clip)">
+<circle style="fill:var(--token-theme-color-art-gold)" cx="256" cy="74" r="13"/>
+<path style="fill:var(--token-theme-color-art-accent-soft)" d="M180 112C200 78 226 78 246 112Z"/>
+<path style="fill:var(--token-theme-color-art-hill)" d="M222 112C240 92 266 90 296 112Z"/>
+</g>
+<clipPath id="den-bedroom-clip">
+<path d="M196 52H282V110H196Z"/>
+</clipPath>
+<rect style="fill:var(--token-theme-color-art-ink)" x="340" y="122" width="14" height="84" rx="5"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="210" y="184" width="136" height="12" rx="0"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="214" y="192" width="9" height="14" rx="0"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="212" y="160" width="130" height="26" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="296" y="142" width="42" height="22" rx="10"/>
+<path style="fill:var(--token-theme-color-art-accent-soft)" d="M210 186V166Q210 156 220 156H286Q296 156 296 166V186Z"/>
+<path style="stroke:var(--token-theme-color-art-hill)" d="M226 158V184M250 158V184M274 158V184" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect style="fill:var(--token-theme-color-art-ink)" x="42" y="164" width="66" height="42" rx="6"/>
+<rect style="fill:var(--token-theme-color-art-gold)" x="42" y="178" width="66" height="6" rx="0"/>
+<rect style="fill:var(--token-theme-color-art-paper)" x="64" y="172" width="22" height="20" rx="4"/>
+<path style="stroke:var(--token-theme-color-art-paper)" d="M69 172V167A6 6 0 0 1 81 167V172" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle style="fill:var(--token-theme-color-art-ink)" cx="75" cy="181" r="3"/>
+</svg>

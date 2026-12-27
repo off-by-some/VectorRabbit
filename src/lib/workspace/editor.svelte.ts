@@ -1,0 +1,365 @@
+import {
+  canGroup,
+  chainOf,
+  colorOf,
+  group,
+  hasGradient,
+  inside,
+  members,
+  readDoc,
+  recolor,
+  remove,
+  rename,
+  sameColor,
+  setHidden,
+  shown,
+  ungroup,
+  unitOf,
+  withGroups,
+  writeSvg,
+  type Change,
+  type Doc,
+  type EditState,
+  type Group,
+  type Seed,
+  type Shape,
+} from '$lib/editing/edit.js';
+import { plural } from '$lib/utils/format';
+
+export type Tool = 'shape' | 'color' | 'hand';
+export type Box = [number, number, number, number];
+
+/** How a click changes what is already selected. */
+export type Pick = 'replace' | 'toggle' | 'remove';
+
+interface Moment {
+  state: EditState;
+  picked: Set<Shape>;
+  seeds: Seed[];
+  entered: number | null;
+  what: string;
+}
+
+const MOST_STEPS = 300;
+const paths = new WeakMap<Shape, Path2D>();
+
+export function pathOf(shape: Shape) {
+  let path = paths.get(shape);
+  if (!path) paths.set(shape, (path = new Path2D(shape.d)));
+  return path;
+}
+
+export const boxOf = (shapes: Iterable<Shape>): Box => {
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { box: b } of shapes) {
+    box[0] = Math.min(box[0], b[0]);
+    box[1] = Math.min(box[1], b[1]);
+    box[2] = Math.max(box[2], b[2]);
+    box[3] = Math.max(box[3], b[3]);
+  }
+  return box;
+};
+
+const pen =
+  typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+
+/**
+ * What is selected, and what has been done. The rules for grouping and merging live in
+ * lib/editing/edit.js; this keeps their results, their history, and what the pointer means.
+ */
+export class Editor {
+  readonly doc: Doc;
+  state = $state.raw<EditState>({ shapes: [], groups: [], cut: false });
+  picked = $state.raw<Set<Shape>>(new Set());
+  tool = $state<Tool>('shape');
+  /** How loosely colors match, from 0 (exact) to 40. */
+  reach = $state(3);
+  /** What a click would select right now. */
+  offered = $state.raw<Shape[]>([]);
+  /** A color shown on the selection but not applied yet. */
+  tint = $state<string | null>(null);
+  /** Colors mixed by hand, kept in the popover. */
+  added = $state.raw<string[]>([]);
+  note = $state('');
+
+  #past = $state.raw<Moment[]>([]);
+  #future = $state.raw<Moment[]>([]);
+  #seeds: Seed[] = [];
+  #entered: number | null = null;
+  #running = '';
+  #onedit: () => void;
+
+  readonly visible = $derived(shown(this.state));
+  readonly list = $derived([...this.picked]);
+  readonly changed = $derived.by(() => this.state !== this.doc.first);
+  readonly canUndo = $derived(this.#past.length > 0);
+  readonly canRedo = $derived(this.#future.length > 0);
+  readonly canGroup = $derived(canGroup(this.state, this.list));
+  readonly canUngroup = $derived(this.list.some((shape) => shape.group !== null));
+  /** The selection's colors, the largest first. */
+  readonly colors = $derived.by(() => {
+    const area = new Map<string, number>();
+    for (const shape of this.list) {
+      const hex = this.colorOf(shape);
+      area.set(hex, (area.get(hex) ?? 0) + shape.area);
+    }
+    return [...area].sort((a, b) => b[1] - a[1]).map(([hex]) => hex);
+  });
+
+  constructor(
+    svg: string,
+    saved: { state: EditState; added: string[] } | null,
+    onedit: () => void,
+  ) {
+    this.doc = readDoc(svg);
+    this.state = saved?.state ?? this.doc.first;
+    this.added = saved?.added ?? [];
+    this.#onedit = onedit;
+  }
+
+  get svg() {
+    return writeSvg(this.doc, this.state);
+  }
+  colorOf(shape: Shape) {
+    return colorOf(this.doc, shape);
+  }
+  membersOf(id: number) {
+    return members(this.state, id);
+  }
+
+  shapeAt(x: number, y: number) {
+    return this.visible.shapes.find(
+      (shape) =>
+        shape.box[0] <= x &&
+        shape.box[1] <= y &&
+        shape.box[2] >= x &&
+        shape.box[3] >= y &&
+        pen!.isPointInPath(pathOf(shape), x, y),
+    );
+  }
+
+  /* ---------------------------------------------------------- selecting */
+
+  #reachedFrom(shape: Shape, entered = this.#entered) {
+    return this.tool === 'color'
+      ? sameColor(this.doc, this.visible, shape, this.reach)
+      : withGroups(this.state, [shape], entered);
+  }
+
+  select(
+    shapes: Iterable<Shape>,
+    {
+      entered = null,
+      run = '',
+      seeds = [],
+    }: { entered?: number | null; run?: string; seeds?: Seed[] } = {},
+  ) {
+    const next = new Set(shapes);
+    const same = next.size === this.picked.size && [...next].every((s) => this.picked.has(s));
+    if (!same && !(run && run === this.#running)) this.#record('Selection');
+    this.#running = run;
+    this.picked = next;
+    this.#seeds = seeds;
+    this.#entered = entered;
+    this.offered = [];
+    this.tint = null;
+    this.note = '';
+  }
+
+  /** A click. `again` is the second click of a double, which goes one group further in. */
+  pick(x: number, y: number, how: Pick, again: boolean) {
+    const shape = this.shapeAt(x, y);
+    const seed = shape && this.tool === 'color' ? [{ shape, reach: this.reach }] : [];
+
+    let entered: number | null = null;
+    if (this.tool === 'shape') {
+      const chain: number[] = shape ? chainOf(this.state, shape.group) : [];
+      if (this.#entered !== null && chain.includes(this.#entered)) entered = this.#entered;
+      if (again && shape && how === 'replace')
+        entered = unitOf(this.state, shape, entered) ?? entered;
+    }
+
+    const reached = shape ? this.#reachedFrom(shape, entered) : [];
+    if (how === 'replace') {
+      this.select(reached, { entered, seeds: seed });
+      return;
+    }
+    if (!shape) return;
+    const next = new Set(this.picked);
+    const out = how === 'remove' || next.has(shape);
+    for (const s of reached) {
+      if (out) next.delete(s);
+      else next.add(s);
+    }
+    const seeds = out ? this.#seeds.filter((s) => next.has(s.shape)) : [...this.#seeds, ...seed];
+    this.select(next, { entered, seeds });
+  }
+
+  /** Everything inside a dragged box. */
+  pickBox(box: Box, how: Pick) {
+    let reached = inside(this.visible, box);
+    const seeds: Seed[] = [];
+    if (this.tool === 'color') {
+      const all = new Set<Shape>();
+      for (const shape of reached) {
+        if (all.has(shape)) continue;
+        seeds.push({ shape, reach: this.reach });
+        for (const s of this.#reachedFrom(shape)) all.add(s);
+      }
+      reached = [...all];
+    } else reached = withGroups(this.state, reached, this.#entered);
+
+    const entered = this.#entered;
+    if (how === 'remove') {
+      const out = new Set(reached);
+      const next = new Set(this.list.filter((shape) => !out.has(shape)));
+      this.select(next, { entered, seeds: this.#seeds.filter((s) => next.has(s.shape)) });
+    } else if (how === 'toggle') {
+      this.select([...this.picked, ...reached], { entered, seeds: [...this.#seeds, ...seeds] });
+    } else this.select(reached, { entered, seeds });
+  }
+
+  /** Show what a click here would take. */
+  hover(x: number, y: number) {
+    const shape = this.tool === 'hand' ? undefined : this.shapeAt(x, y);
+    this.offer(shape ? this.#reachedFrom(shape) : []);
+  }
+  offer(shapes: Shape[]) {
+    if (shapes.length === this.offered.length && shapes.every((s, i) => s === this.offered[i]))
+      return;
+    this.offered = shapes;
+  }
+
+  /** The match slider: every color picked with it is matched again, in one step to undo. */
+  setReach(reach: number) {
+    this.reach = reach;
+    if (!this.#seeds.length) return;
+    const match = (seeds: Seed[]) =>
+      new Set(seeds.flatMap((s) => sameColor(this.doc, this.visible, s.shape, s.reach)));
+    const before = match(this.#seeds);
+    const seeds = this.#seeds.map(({ shape }) => ({ shape, reach }));
+    const kept = this.list.filter((shape) => !before.has(shape));
+    this.select([...kept, ...match(seeds)], { run: 'reach', seeds });
+    this.note = `${plural(this.picked.size, 'shape')} selected`;
+  }
+
+  selectAll = () => {
+    this.select(this.visible.shapes);
+  };
+  selectNone = () => {
+    this.select([]);
+  };
+  invert = () => {
+    this.select(this.visible.shapes.filter((shape) => !this.picked.has(shape)));
+  };
+
+  /* ----------------------------------------------------------- changing */
+
+  #moment(what: string): Moment {
+    const { state, picked } = this;
+    return { state, picked, seeds: this.#seeds, entered: this.#entered, what };
+  }
+  #record(what: string) {
+    this.#past = [...this.#past, this.#moment(what)].slice(-MOST_STEPS);
+    this.#future = [];
+  }
+  #change(what: string, { state, picked }: Change, entered: number | null = null) {
+    this.#record(what);
+    this.#running = '';
+    this.#entered = entered;
+    this.#seeds = [];
+    this.state = state;
+    this.picked = new Set(picked);
+    this.offered = [];
+    this.tint = null;
+    this.#onedit();
+  }
+  #travel(from: Moment[], what: string): [Moment[], Moment] | undefined {
+    const next = from.at(-1);
+    if (!next) return;
+    const now = this.#moment(next.what);
+    const edited = next.state !== this.state;
+    this.state = next.state;
+    this.picked = next.picked;
+    this.#seeds = next.seeds;
+    this.#entered = next.entered;
+    this.#running = '';
+    this.offered = [];
+    this.tint = null;
+    this.note = `${what}: ${next.what.toLowerCase()}`;
+    if (edited) this.#onedit();
+    return [from.slice(0, -1), now];
+  }
+
+  /** The selection is part of every step. */
+  undo = () => {
+    const done = this.#travel(this.#past, 'Undone');
+    if (!done) return;
+    this.#past = done[0];
+    this.#future = [...this.#future, done[1]];
+  };
+  redo = () => {
+    const done = this.#travel(this.#future, 'Redone');
+    if (!done) return;
+    this.#future = done[0];
+    this.#past = [...this.#past, done[1]];
+  };
+
+  group = () => {
+    const { list } = this;
+    if (!this.canGroup) return;
+    const made = group(this.doc, this.state, list, this.#seeds);
+    const after = made.picked.length;
+    const above = chainOf(made.state, made.id);
+    const stay =
+      this.#entered !== null && above.includes(this.#entered) && made.id !== this.#entered;
+    this.#change('Group', made, stay ? this.#entered : null);
+    this.note =
+      after < list.length
+        ? `Grouped. ${plural(list.length, 'shape')} merged into ${after.toLocaleString('en')}${
+            after > 1 && hasGradient(this.doc, made.picked) ? ', gradients kept apart' : ''
+          }`
+        : 'Grouped';
+  };
+  ungroup = () => {
+    if (!this.canUngroup) return;
+    const made = ungroup(this.doc, this.state, this.list);
+    this.#change('Ungroup', made);
+    this.note = `Ungrouped into ${plural(made.picked.length, 'shape')}`;
+  };
+  remove = () => {
+    const count = this.picked.size;
+    if (!count) return;
+    this.#change('Remove', remove(this.state, this.list));
+    this.note = `Removed ${plural(count, 'shape')}`;
+  };
+  paint(hex: string) {
+    this.tint = null;
+    const count = this.picked.size;
+    if (!count || (this.colors.length === 1 && this.colors[0] === hex)) return;
+    const made = recolor(this.doc, this.state, this.list, hex);
+    this.#change('Color', made, this.#entered);
+    this.note =
+      made.picked.length < count
+        ? `Colored, and ${plural(count, 'shape')} merged into ${made.picked.length.toLocaleString('en')}`
+        : `Colored ${plural(count, 'shape')}`;
+  }
+  keepColor(hex: string) {
+    if (!this.added.includes(hex)) this.added = [...this.added, hex];
+  }
+  setHidden(target: Group, hidden: boolean) {
+    const gone = new Set(this.membersOf(target.id));
+    const state = setHidden(this.state, target.id, hidden);
+    const picked = this.list.filter((shape) => !gone.has(shape));
+    this.#change(hidden ? 'Hide' : 'Show', { state, picked });
+    this.note = hidden
+      ? `${target.name} is hidden, and left out when you save`
+      : `${target.name} is back`;
+  }
+  rename(target: Group, name: string) {
+    const text = name.trim();
+    if (!text || text === target.name) return;
+    const state = rename(this.state, target.id, text);
+    this.#change('Rename', { state, picked: this.list }, this.#entered);
+  }
+}

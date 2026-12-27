@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1648 400">
+  <!-- Two hills, a sun and the plants, standing on the ground at y=352. It repeats every
+       1648, so nothing may stick out past either side. Keep 700 to 920 clear: the rabbit
+       starts there. After a change, run `npm run generate:meadow` for the pixel version. -->
+  <defs>
+    <g id="meadow-tree"><path style="fill:var(--token-theme-color-art-ink)" d="M-7 0V-170H7V0Z"/><path fill="currentColor" d="M-68 -180a68 68 0 1 0 136 0a68 68 0 1 0 -136 0Z"/></g>
+    <g id="meadow-fruit"><path fill="currentColor" d="M-31 -194a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM7 -210a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM15 -166a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM-15 -158a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"/></g>
+    <g id="meadow-tulip"><path style="fill:var(--token-theme-color-art-ink)" d="M-4 0V-70H4V0ZM0-6C6-34 26-40 38-42C36-20 22-6 0-6Z"/><path fill="currentColor" d="M-24-104l12 14l12-18l12 18l12-14v24a24 24 0 0 1-48 0Z"/></g>
+    <g id="meadow-mushroom"><path style="fill:var(--token-theme-color-art-paper)" d="M-14 0V-44H14V0Z"/><path fill="currentColor" d="M-50-40a50 46 0 0 1 100 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-30 -54a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-3 -68a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM22 -52a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/></g>
+    <g id="meadow-apple"><path fill="currentColor" d="M-30 -20a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM-10 -20a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M-2-52h4v18h-4ZM2-44q4-18 24-18q-2 18-24 18Z"/></g>
+    <g id="meadow-flower"><path style="fill:var(--token-theme-color-art-paper)" d="M-16 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM0 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-8 -8a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-8 8a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/><path style="fill:var(--token-theme-color-art-accent-soft)" d="M-5.5 0a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z"/></g>
+    <g id="meadow-cloud"><path style="fill:var(--token-theme-color-art-paper)" d="M-80 0a30 30 0 0 1 28-32a42 42 0 0 1 80-8a27 27 0 0 1 36 40Z"/></g>
+    <g id="meadow-bird"><path style="fill:var(--token-theme-color-art-paper)" d="M-58 0h84a30 30 0 0 1-60 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-34 0a34 38 0 0 0 68 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M6 -8a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M44-14l20 8l-20 8Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M26.4 -12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/></g>
+    <g id="meadow-house"><path style="fill:var(--token-theme-color-art-paper)" d="M-62-104H62V0H-62Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M-84-100L0-176L84-100Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M-20 0v-46a20 20 0 0 1 40 0V0ZM-11 -124a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/></g>
+  </defs>
+  <path style="fill:var(--token-theme-color-art-hill)" d="M190 352a210 210 0 0 1 420 0ZM1040 352a270 270 0 0 1 540 0Z"/>
+  <path style="fill:var(--token-theme-color-art-gold)" d="M956 96a54 54 0 1 0 108 0a54 54 0 1 0 -108 0Z"/>
+  <use href="#meadow-cloud" transform="translate(200 104)"/>
+  <use href="#meadow-cloud" transform="translate(690 72) scale(0.65)"/>
+  <use href="#meadow-cloud" transform="translate(1360 92) scale(0.8)"/>
+  <use href="#meadow-tree" transform="translate(76 352) scale(0.92)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-tulip" transform="translate(166 352)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-tulip" transform="translate(220 352) scale(0.78)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-tree" transform="translate(310 352) scale(1.06)" style="color:var(--token-theme-color-art-ink)"/>
+  <use href="#meadow-fruit" transform="translate(310 352) scale(1.06)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-mushroom" transform="translate(446 352)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-apple" transform="translate(540 352)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-tulip" transform="translate(612 352) scale(1.14)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-tulip" transform="translate(666 352) scale(0.88)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-bird" transform="translate(580 186)"/>
+  <use href="#meadow-apple" transform="translate(984 352)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-tulip" transform="translate(1052 352) scale(1.04)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-tree" transform="translate(1160 352) scale(1.09)" style="color:var(--token-theme-color-art-ink)"/>
+  <use href="#meadow-fruit" transform="translate(1160 352) scale(1.09)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-mushroom" transform="translate(1272 352) scale(0.8)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-house" transform="translate(1402 352)"/>
+  <use href="#meadow-tulip" transform="translate(1512 352) scale(0.94)" style="color:var(--token-theme-color-art-paper)"/>
+  <use href="#meadow-tree" transform="translate(1572 352) scale(0.94)" style="color:var(--token-theme-color-art-gold)"/>
+  <use href="#meadow-bird" transform="translate(1236 110) scale(0.75)"/>
+  <use href="#meadow-flower" transform="translate(100 377)"/>
+  <use href="#meadow-flower" transform="translate(370 377)"/>
+  <use href="#meadow-flower" transform="translate(640 377)"/>
+  <use href="#meadow-flower" transform="translate(910 377)"/>
+  <use href="#meadow-flower" transform="translate(1180 377)"/>
+  <use href="#meadow-flower" transform="translate(1450 377)"/>
+  <path style="fill:var(--token-theme-color-art-gold)" d="M229 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM499 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM769 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1039 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1309 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1579 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/>
+</svg>

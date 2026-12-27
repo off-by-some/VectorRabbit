@@ -1,0 +1,61 @@
+@use '../lib/themes' as themes;
+
+// A theme is a list of the tokens it changes. Put its name on <html data-theme="night">
+// and the whole site follows: controls, drawings, and marks on the canvas.
+//
+// Most themes only need `theme.color`. To rebrand instead, change the brand colors in
+// _reference.scss, and every theme picks them up.
+
+@function ref($path, $alpha: null) {
+  @return themes.reference('reference.#{$path}', $alpha);
+}
+
+$themes: (
+  night: (
+    theme: (
+      color: (
+        text: (
+          primary: ref('color.brand.glacier'),
+          secondary: ref('color.mist.6'),
+          inverse: ref('color.brand.glacier'),
+        ),
+        surface: (
+          page: ref('color.night.1'),
+          raised: ref('color.night.2'),
+          sunken: ref('color.night.3'),
+          stage: ref('color.night.1'),
+          stage-deep: ref('color.night.2'),
+          hover: ref('color.night.4'),
+          selected: #4a2c2b,
+          inverse: ref('color.night.4'),
+        ),
+        action: (
+          background: ref('color.brand.marigold'),
+          text: ref('color.brand.carbon'),
+          icon: ref('color.brand.carbon'),
+          disabled: ref('color.night.4'),
+        ),
+        border: (
+          default: ref('color.night.4'),
+          field: ref('color.night.5'),
+          swatch: ref('color.white', $alpha: 20%),
+        ),
+        transparency: (
+          light: ref('color.night.4'),
+          dark: ref('color.night.3'),
+          thumb: ref('color.night.5'),
+        ),
+        // Drawings that stand on a raised surface need an outline-free coat that shows.
+        art: (
+          ink: #0d1114,
+        ),
+      ),
+      shadow: (
+        floating: (
+          0 0 0 1px ref('color.night.5'),
+          0 0.25rem 0.875rem #0008,
+        ),
+      ),
+    ),
+  ),
+);

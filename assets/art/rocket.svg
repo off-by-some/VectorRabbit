@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" preserveAspectRatio="xMidYMid slice">
+<path d="M0 0H480V360H0Z" fill="#2a2a72"/>
+<path d="M50 84a46 46 0 1 0 92 0a46 46 0 1 0 -92 0Z" fill="#ffd98e"/>
+<path d="M75 74a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z" fill="#f2b45c"/>
+<path d="M100 98a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z" fill="#f2b45c"/>
+<path d="M99 64a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" fill="#f2b45c"/>
+<path d="M0 300Q120 250 240 292T480 280V360H0Z" fill="#6a4fb3"/>
+<path d="M0 332Q140 296 300 328T480 320V360H0Z" fill="#9c7be0"/>
+<path d="M222 250Q190 320 240 352Q290 320 258 250Z" fill="#ff7043"/>
+<path d="M230 254Q212 306 240 326Q268 306 250 254Z" fill="#ffd23f"/>
+<path d="M196 190Q158 212 160 262L204 240Z" fill="#e63962"/>
+<path d="M284 190Q322 212 320 262L276 240Z" fill="#e63962"/>
+<path d="M240 36C196 84 188 170 204 252H276C292 170 284 84 240 36Z" fill="#fff6f0"/>
+<path d="M240 36C262 60 276 92 281 130H199C204 92 218 60 240 36Z" fill="#e63962"/>
+<path d="M262 128C270 170 268 214 258 252H276C286 210 288 168 281 130Z" fill="#cfd3f5"/>
+<path d="M215 164a25 25 0 1 0 50 0a25 25 0 1 0 -50 0Z" fill="#2a2a72"/>
+<path d="M222 164a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z" fill="#6fd6ff"/>
+<path d="M229 157a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" fill="#fff6f0"/>
+<path d="M204 236H276L274 254H206Z" fill="#2a2a72"/>
+<path d="M358 120a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z" fill="#ff8fb1"/>
+<path d="M340 128Q388 156 438 108Q444 118 420 134Q384 156 350 142Q336 136 340 128Z" fill="#ffd98e"/>
+<path d="M392 110a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" fill="#e63962"/>
+<path d="M40 183l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M160 53l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M320 43l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M440 33l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M430 203l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M60 233l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M340 193l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M150 153l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+<path d="M300 89l2 5l5 2l-5 2l-2 5l-2-5l-5-2l5-2Z" fill="#fff6f0"/>
+</svg>

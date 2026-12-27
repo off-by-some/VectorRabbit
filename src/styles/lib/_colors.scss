@@ -1,0 +1,1528 @@
+@use 'sass:math';
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:list';
+@use 'sass:meta';
+
+/**
+ * OKLCH Color Palette Generator
+ * 
+ * This SCSS library provides perceptually uniform color palette generation using OKLCH color space.
+ */
+
+// Scale steps constant - EXACT MATCH with JavaScript (21 steps) - LOCKED
+$scale-steps: (
+  30,
+  129,
+  208,
+  288,
+  367,
+  400,
+  446,
+  485,
+  525,
+  564,
+  604,
+  643,
+  683,
+  722,
+  763,
+  801,
+  842,
+  881,
+  921,
+  960,
+  1000
+) !default;
+
+@function get-scale-steps($step-count: list.length($scale-steps)) {
+  $available-count: list.length($scale-steps);
+
+  @if meta.type-of($step-count) != 'number' or not math.is-unitless($step-count) {
+    @error '$step-count must be a unitless number, got #{$step-count}';
+  }
+
+  @if math.round($step-count) != $step-count {
+    @error '$step-count must be an integer, got #{$step-count}';
+  }
+
+  @if $step-count < 2 {
+    @error 'Need at least 2 steps to generate a scale';
+  }
+
+  @if $step-count > $available-count {
+    @error '$step-count (#{$step-count}) cannot exceed the locked scale length (#{$available-count})';
+  }
+
+  @if $step-count == $available-count {
+    @return $scale-steps;
+  }
+
+  $steps: ();
+  @for $i from 1 through $step-count {
+    $index: math.round(1 + math.div(($i - 1) * ($available-count - 1), $step-count - 1));
+    $steps: list.append($steps, list.nth($scale-steps, $index), $separator: comma);
+  }
+
+  @return $steps;
+}
+
+// Normalized design color names (standard design system names)
+$normalized-steps: (
+  0,
+  50,
+  100,
+  150,
+  200,
+  250,
+  300,
+  350,
+  400,
+  450,
+  500,
+  550,
+  600,
+  650,
+  700,
+  750,
+  800,
+  850,
+  900,
+  950,
+  1000
+) !default;
+
+// Generate mappings from single source of truth
+$normalized-step-mapping: () !default;
+$step-to-normalized: () !default;
+
+// Build mappings dynamically
+@for $i from 1 through list.length($scale-steps) {
+  $actual-step: list.nth($scale-steps, $i);
+  $normalized-step: list.nth($normalized-steps, $i);
+  $normalized-step-mapping: map.merge(
+    $normalized-step-mapping,
+    (
+      $normalized-step: $actual-step,
+    )
+  );
+  $step-to-normalized: map.merge(
+    $step-to-normalized,
+    (
+      $actual-step: $normalized-step,
+    )
+  );
+}
+
+$scale-contrast-contracts: (
+  (
+    lighter: 0,
+    darker: 1000,
+    minimum: 7,
+  ),
+  (
+    lighter: 100,
+    darker: 900,
+    minimum: 4.5,
+  ),
+  (
+    lighter: 300,
+    darker: 700,
+    minimum: 3,
+  )
+) !default;
+
+// Hue family ranges and properties
+$hue-lightness-ranges: (
+  'red': (
+    min: 0.1,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.95,
+    ),
+    earth-tone: false,
+  ),
+  'orange': (
+    min: 0.15,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.85,
+    ),
+    earth-tone: true,
+  ),
+  'yellow': (
+    min: 0.45,
+    max: 0.95,
+    optimal: (
+      0.25,
+      0.99,
+    ),
+    earth-tone: true,
+  ),
+  'green': (
+    min: 0.15,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.9,
+    ),
+    earth-tone: true,
+  ),
+  'cyan': (
+    min: 0.35,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.95,
+    ),
+    earth-tone: false,
+  ),
+  'blue': (
+    min: 0.1,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.95,
+    ),
+    earth-tone: false,
+  ),
+  'purple': (
+    min: 0.15,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.95,
+    ),
+    earth-tone: false,
+  ),
+  'magenta': (
+    min: 0.25,
+    max: 0.95,
+    optimal: (
+      0.05,
+      0.95,
+    ),
+    earth-tone: false,
+  ),
+) !default;
+
+// CSS custom property prefix
+$color-prefix: 'color' !default;
+
+// define e explicitly (Dart Sass doesn't expose it)
+$e: 2.718281828459045 !default;
+$pi: 3.141592653589793 !default;
+
+@function constrain($value, $min, $max) {
+  @if $value < $min {
+    @return $min;
+  }
+  @if $value > $max {
+    @return $max;
+  }
+  @return $value;
+}
+
+@function sign($value) {
+  @if $value > 0 {
+    @return 1;
+  }
+  @if $value < 0 {
+    @return -1;
+  }
+  @return 0;
+}
+
+@function cbrt($value) {
+  @return sign($value) * math.pow(math.abs($value), math.div(1, 3));
+}
+
+@function deg-to-rad($degrees) {
+  @return math.div($degrees * $pi, 180);
+}
+
+@function normalize-hue($angle) {
+  @return (($angle % 360) + 360) % 360;
+}
+
+@function srgb-channel-to-linear($channel) {
+  @if $channel <= 0.04045 {
+    @return math.div($channel, 12.92);
+  }
+  @return math.pow(math.div($channel + 0.055, 1.055), 2.4);
+}
+
+@function linear-channel-to-srgb($channel) {
+  @if $channel <= 0.0031308 {
+    @return $channel * 12.92;
+  }
+  @return 1.055 * math.pow($channel, math.div(1, 2.4)) - 0.055;
+}
+
+@function get-actual-step($normalized-step) {
+  @if map.has-key($normalized-step-mapping, $normalized-step) {
+    @return map.get($normalized-step-mapping, $normalized-step);
+  }
+  @warn "No mapping found for normalized step #{$normalized-step}";
+  @return $normalized-step;
+}
+
+@function get-normalized-step($actual-step) {
+  @if map.has-key($step-to-normalized, $actual-step) {
+    @return map.get($step-to-normalized, $actual-step);
+  }
+  @warn "No normalized mapping found for actual step #{$actual-step}";
+  @return $actual-step;
+}
+
+@function remap-scale-to-normalized($scale) {
+  $remapped: ();
+  @each $actual-step, $color in $scale {
+    @if meta.type-of($actual-step) == 'number' {
+      $normalized-step: get-normalized-step($actual-step);
+      $remapped: map.merge(
+        $remapped,
+        (
+          $normalized-step: $color,
+        )
+      );
+    } @else {
+      // Keep non-numeric keys as-is (metadata like 'natural-step', 'hue-family', etc.)
+      $remapped: map.merge(
+        $remapped,
+        (
+          $actual-step: $color,
+        )
+      );
+    }
+  }
+  @return $remapped;
+}
+
+@function rgb-to-oklch($color) {
+  $r: math.div(constrain(color.channel($color, 'red', $space: rgb), 0, 255), 255);
+  $g: math.div(constrain(color.channel($color, 'green', $space: rgb), 0, 255), 255);
+  $b: math.div(constrain(color.channel($color, 'blue', $space: rgb), 0, 255), 255);
+
+  // Precise sRGB to linear RGB conversion
+  $r-lin: srgb-channel-to-linear($r);
+  $g-lin: srgb-channel-to-linear($g);
+  $b-lin: srgb-channel-to-linear($b);
+
+  // Linear RGB to LMS with precise OKLab matrix
+  $l: 0.4122214708 * $r-lin + 0.5363325363 * $g-lin + 0.0514459929 * $b-lin;
+  $m: 0.2119034982 * $r-lin + 0.6806995451 * $g-lin + 0.1073969566 * $b-lin;
+  $s: 0.0883024619 * $r-lin + 0.2817188376 * $g-lin + 0.6299787005 * $b-lin;
+
+  // Cube root transformation for perceptual linearity
+  $l-root: cbrt($l);
+  $m-root: cbrt($m);
+  $s-root: cbrt($s);
+
+  // LMS to OKLab
+  $L: 0.2104542553 * $l-root + 0.793617785 * $m-root - 0.0040720468 * $s-root;
+  $a: 1.9779984951 * $l-root - 2.428592205 * $m-root + 0.4505937099 * $s-root;
+  $b-val: 0.0259040371 * $l-root + 0.7827717662 * $m-root - 0.808675766 * $s-root;
+
+  // Convert to OKLCH
+  $C: math.sqrt($a * $a + $b-val * $b-val);
+  $h: 0;
+  @if $C > 1e-10 {
+    $hue-value: normalize-hue(math.atan2($b-val, $a));
+    $h: math.div(math.round($hue-value * 1000), 1000); // Round to 3 decimal places
+  }
+
+  @return (
+    L: math.div(math.round(math.max(0, $L) * 10000), 10000),
+    // Round to 4 decimal places
+    C: math.div(math.round(math.max(0, $C) * 10000), 10000),
+    // Round to 4 decimal places
+    h: $h
+  );
+}
+
+@function oklch-to-linear-rgb($oklch) {
+  $L: map.get($oklch, L);
+  $C: map.get($oklch, C);
+  $h: map.get($oklch, h);
+
+  // Strip unit from hue if present (SCSS may add 'deg' unit)
+  $h-unitless: $h;
+  @if math.unit($h) == 'deg' {
+    $h-unitless: math.div($h, 1deg);
+  }
+  $h-rad: deg-to-rad($h-unitless);
+  $a: $C * math.cos($h-rad);
+  $b-val: $C * math.sin($h-rad);
+
+  // OKLab to LMS (inverse cube root)
+  $l-root: $L + 0.3963377774 * $a + 0.2158037573 * $b-val;
+  $m-root: $L - 0.1055613458 * $a - 0.0638541728 * $b-val;
+  $s-root: $L - 0.0894841775 * $a - 1.291485548 * $b-val;
+
+  $l: sign($l-root) * math.pow(math.abs($l-root), 3);
+  $m: sign($m-root) * math.pow(math.abs($m-root), 3);
+  $s: sign($s-root) * math.pow(math.abs($s-root), 3);
+
+  // LMS to unclamped linear RGB. Keep these raw for gamut tests.
+  @return (
+    red: 4.0767416621 * $l - 3.3077115913 * $m + 0.2309699292 * $s,
+    green: -1.2684380046 * $l + 2.6097574011 * $m - 0.3413193965 * $s,
+    blue: -0.0041960863 * $l - 0.7034186147 * $m + 1.707614701 * $s
+  );
+}
+
+@function oklch-to-rgb($oklch) {
+  $linear-rgb: oklch-to-linear-rgb($oklch);
+
+  $r-lin: constrain(map.get($linear-rgb, red), 0, 1);
+  $g-lin: constrain(map.get($linear-rgb, green), 0, 1);
+  $b-lin: constrain(map.get($linear-rgb, blue), 0, 1);
+
+  // Linear RGB to sRGB gamma correction
+  $r: linear-channel-to-srgb($r-lin);
+  $g: linear-channel-to-srgb($g-lin);
+  $b: linear-channel-to-srgb($b-lin);
+
+  @return rgb(
+    math.round(constrain($r * 255, 0, 255)),
+    math.round(constrain($g * 255, 0, 255)),
+    math.round(constrain($b * 255, 0, 255))
+  );
+}
+
+// ----------------------------------------------------------------------------
+// sRGB → Linear
+// ----------------------------------------------------------------------------
+@function sRGB-to-linear($v) {
+  @return srgb-channel-to-linear($v);
+}
+
+// ----------------------------------------------------------------------------
+// Lab helper f-function
+// ----------------------------------------------------------------------------
+@function lab-f($t) {
+  $δ: math.div(6, 29);
+  @if $t > $δ * $δ * $δ {
+    @return math.pow($t, math.div(1, 3));
+  } @else {
+    @return math.div($t, 3 * $δ * $δ) + math.div(4, 29);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// RGB → CIE Lab
+// ----------------------------------------------------------------------------
+@function rgb-to-lab($color) {
+  // 1) linearize each channel (assumes 0–255 input)
+  $r: sRGB-to-linear(math.div(color.channel($color, 'red', $space: rgb), 255));
+  $g: sRGB-to-linear(math.div(color.channel($color, 'green', $space: rgb), 255));
+  $b: sRGB-to-linear(math.div(color.channel($color, 'blue', $space: rgb), 255));
+
+  // 2) convert to XYZ (D65)
+  $X: 0.4124564 * $r + 0.3575761 * $g + 0.1804375 * $b;
+  $Y: 0.2126729 * $r + 0.7151522 * $g + 0.072175 * $b;
+  $Z: 0.0193339 * $r + 0.119192 * $g + 0.9503041 * $b;
+
+  // 3) normalize by reference white
+  $Xn: 0.95047;
+  $Yn: 1;
+  $Zn: 1.08883;
+  $fx: lab-f(math.div($X, $Xn));
+  $fy: lab-f(math.div($Y, $Yn));
+  $fz: lab-f(math.div($Z, $Zn));
+
+  // 4) compute Lab
+  $L: 116 * $fy - 16;
+  $a: 500 * ($fx - $fy);
+  $b: 200 * ($fy - $fz);
+
+  @return (L: $L, a: $a, b: $b);
+}
+
+// ----------------------------------------------------------------------------
+// Hue angle helper (degrees 0–360)
+// ----------------------------------------------------------------------------
+@function hue-angle($a, $b) {
+  // atan2 returns degrees in Dart Sass
+  $h: math.atan2($b, $a);
+
+  // If by any chance it carries a deg unit, strip it
+  @if not math.is-unitless($h) {
+    $h: math.div($h, 1deg);
+  }
+  @if $h < 0 {
+    @return $h + 360;
+  }
+  @return $h;
+}
+
+// ----------------------------------------------------------------------------
+// Δh′ calculation for CIEDE2000
+// ----------------------------------------------------------------------------
+@function delta-hue-prime($C1p, $C2p, $h1p, $h2p) {
+  @if $C1p * $C2p == 0 {
+    @return 0;
+  } @else if math.abs($h2p - $h1p) <= 180 {
+    @return $h2p - $h1p;
+  } @else if $h2p - $h1p > 180 {
+    @return $h2p - $h1p - 360;
+  } @else {
+    @return $h2p - $h1p + 360;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Ĥ′ (average hue) for CIEDE2000
+// ----------------------------------------------------------------------------
+@function hue-bar-prime($C1p, $C2p, $h1p, $h2p) {
+  @if $C1p * $C2p == 0 {
+    @return $h1p + $h2p;
+  } @else if math.abs($h1p - $h2p) <= 180 {
+    @return math.div($h1p + $h2p, 2);
+  } @else if math.abs($h1p - $h2p) > 180 and ($h1p + $h2p) < 360 {
+    @return math.div($h1p + $h2p + 360, 2);
+  } @else {
+    @return math.div($h1p + $h2p - 360, 2);
+  }
+}
+
+// ----------------------------------------------------------------------------
+// ΔE₀₀ (CIEDE2000)
+// ----------------------------------------------------------------------------
+@function delta-e($c1, $c2) {
+  $lab1: rgb-to-lab($c1);
+  $lab2: rgb-to-lab($c2);
+
+  $L1: map.get($lab1, L);
+  $a1: map.get($lab1, a);
+  $b1: map.get($lab1, b);
+  $L2: map.get($lab2, L);
+  $a2: map.get($lab2, a);
+  $b2: map.get($lab2, b);
+
+  // Chroma values
+  $C1: math.sqrt($a1 * $a1 + $b1 * $b1);
+  $C2: math.sqrt($a2 * $a2 + $b2 * $b2);
+  $Cbar: math.div($C1 + $C2, 2);
+
+  // Compensation factor G
+  $G: 0.5 * (1 - math.sqrt(math.div(math.pow($Cbar, 7), math.pow($Cbar, 7) + math.pow(25, 7))));
+  $a1p: $a1 * (1 + $G);
+  $a2p: $a2 * (1 + $G);
+  $C1p: math.sqrt($a1p * $a1p + $b1 * $b1);
+  $C2p: math.sqrt($a2p * $a2p + $b2 * $b2);
+
+  // Hue angles
+  $h1p: hue-angle($a1p, $b1);
+  $h2p: hue-angle($a2p, $b2);
+
+  // ΔL′ and ΔC′
+  $dLp: $L2 - $L1;
+  $dCp: $C2p - $C1p;
+
+  // Δh′ and ΔH′
+  $dhp: delta-hue-prime($C1p, $C2p, $h1p, $h2p);
+  $dHp: 2 * math.sqrt($C1p * $C2p) * math.sin(math.div($dhp * $pi, 360));
+
+  // Averages
+  $Lbarp: math.div($L1 + $L2, 2);
+  $Cbarp: math.div($C1p + $C2p, 2);
+  $Hbarp: hue-bar-prime($C1p, $C2p, $h1p, $h2p);
+
+  // T weighting factor
+  $T: 1 - 0.17 * math.cos(math.div(($Hbarp - 30) * $pi, 180)) + 0.24 *
+    math.cos(math.div(2 * $Hbarp * $pi, 180)) + 0.32 *
+    math.cos(math.div((3 * $Hbarp + 6) * $pi, 180)) - 0.2 *
+    math.cos(math.div((4 * $Hbarp - 63) * $pi, 180));
+
+  // Rotation term
+  $powval: math.pow(math.div($Hbarp - 275, 25), 2);
+  $Δθ: 30 * math.pow($e, -$powval);
+  $RC: 2 * math.sqrt(math.div(math.pow($Cbarp, 7), math.pow($Cbarp, 7) + math.pow(25, 7)));
+  $RT: -$RC * math.sin(math.div(2 * $Δθ * $pi, 180));
+
+  // Scaling functions
+  $SL: 1 + math.div(0.015 * math.pow($Lbarp - 50, 2), math.sqrt(20 + math.pow($Lbarp - 50, 2)));
+  $SC: 1 + 0.045 * $Cbarp;
+  $SH: 1 + 0.015 * $Cbarp * $T;
+
+  // Final ΔE₀₀
+  @return math.sqrt(
+    math.pow(math.div($dLp, $SL), 2) + math.pow(math.div($dCp, $SC), 2) +
+      math.pow(math.div($dHp, $SH), 2) + $RT * math.div($dCp, $SC) * math.div($dHp, $SH)
+  );
+}
+
+@function calculate-max-chroma($lightness, $hue) {
+  $low: 0;
+  $high: 0.6; // Increased range for better coverage
+  $max-chroma: 0;
+  $tolerance: 1e-6;
+  $max-iterations: 30; // Increased for better precision
+
+  @for $i from 1 through $max-iterations {
+    @if ($high - $low) < $tolerance {
+      @return $max-chroma;
+    }
+
+    $mid: math.div($low + $high, 2);
+    $test-linear-rgb: oklch-to-linear-rgb(
+      (
+        L: $lightness,
+        C: $mid,
+        h: $hue,
+      )
+    );
+
+    // Chroma increases monotonically until the color leaves sRGB gamut.
+    // Neutrality thresholds are handled separately from this binary search.
+    $in-gamut: is-in-gamut($test-linear-rgb);
+
+    @if $in-gamut {
+      $low: $mid;
+      $max-chroma: $mid;
+    } @else {
+      $high: $mid;
+    }
+  }
+
+  @return $max-chroma;
+}
+
+@function require-relative-luminance($value, $name) {
+  @if meta.type-of($value) != 'number' or not math.is-unitless($value) {
+    @error '#{$name} must be a unitless relative luminance, got #{$value}';
+  }
+
+  @if $value < 0 or $value > 1 {
+    @error '#{$name} must be between 0 and 1, got #{$value}';
+  }
+
+  @return $value;
+}
+
+@function require-exact-scale-color($scale, $normalized-step) {
+  @if not map.has-key($normalized-step-mapping, $normalized-step) {
+    @error 'Unknown normalized scale step #{$normalized-step}';
+  }
+
+  $actual-step: map.get($normalized-step-mapping, $normalized-step);
+
+  @if not map.has-key($scale, $actual-step) {
+    @error 'Scale is missing normalized step #{$normalized-step} (internal step #{$actual-step})';
+  }
+
+  $value: map.get($scale, $actual-step);
+
+  @if meta.type-of($value) != 'color' {
+    @error 'Expected a color at normalized step #{$normalized-step}, got #{meta.type-of($value)}';
+  }
+
+  @return $value;
+}
+
+@function required-contrast-ratio-per-gap($steps, $contracts) {
+  $required-ratio: 1;
+
+  @each $contract in $contracts {
+    @if meta.type-of($contract) != 'map' {
+      @error 'Each contrast contract must be a map';
+    }
+
+    @each $required-key in (lighter, darker, minimum) {
+      @if not map.has-key($contract, $required-key) {
+        @error 'Contrast contract is missing "#{$required-key}"';
+      }
+    }
+
+    $lighter-step: get-actual-step(map.get($contract, lighter));
+    $darker-step: get-actual-step(map.get($contract, darker));
+    $minimum: map.get($contract, minimum);
+
+    @if meta.type-of($minimum) != 'number' or not math.is-unitless($minimum) or $minimum < 1 {
+      @error 'Contrast minimum must be a unitless number >= 1';
+    }
+
+    $lighter-index: find-step-index($lighter-step, $steps);
+    $darker-index: find-step-index($darker-step, $steps);
+
+    @if $lighter-index == null or $darker-index == null {
+      @error 'Contrast contract references steps that are not in the active scale.';
+    }
+
+    $gap-count: math.abs($darker-index - $lighter-index);
+
+    @if $gap-count == 0 {
+      @error 'Contrast contract cannot compare a step with itself.';
+    }
+
+    $ratio-for-pair: math.pow($minimum, math.div(1, $gap-count));
+    $required-ratio: math.max($required-ratio, $ratio-for-pair);
+  }
+
+  @return $required-ratio;
+}
+
+@function require-scale-contrast-contracts($scale, $contracts, $epsilon: 0.001) {
+  @each $contract in $contracts {
+    $lighter-step: map.get($contract, lighter);
+    $darker-step: map.get($contract, darker);
+    $minimum: map.get($contract, minimum);
+    $lighter-color: require-exact-scale-color($scale, $lighter-step);
+    $darker-color: require-exact-scale-color($scale, $darker-step);
+    $actual: calculate-contrast($lighter-color, $darker-color);
+
+    @if $actual + $epsilon < $minimum {
+      @error 'Contrast contract failed for steps #{$lighter-step} and #{$darker-step}: required #{$minimum}:1, got #{$actual}:1.';
+    }
+  }
+
+  @return true;
+}
+
+@function is-in-gamut($color) {
+  @if meta.type-of($color) == 'map' {
+    @return map.get($color, red) >= 0 and map.get($color, red) <= 1 and map.get($color, green) >= 0
+      and map.get($color, green) <= 1 and map.get($color, blue) >= 0 and map.get($color, blue) <= 1;
+  }
+
+  @return color.channel($color, 'red') >= 0 and color.channel($color, 'red') <= 255 and
+    color.channel($color, 'green') >= 0 and color.channel($color, 'green') <= 255 and
+    color.channel($color, 'blue') >= 0 and color.channel($color, 'blue') <= 255;
+}
+
+@function generate-perceptual-lightness-scale($curve-factor: 1, $steps: $scale-steps) {
+  $scale: ();
+  $min-L: 0.1;
+  $max-L: 0.95;
+  $num-steps: list.length($steps);
+
+  @for $i from 1 through $num-steps {
+    $step: list.nth($steps, $i);
+    // Reverse the index so highest step numbers get lowest lightness (darkest)
+    $reversed-index: ($num-steps - $i);
+    $t: math.div($reversed-index, $num-steps - 1);
+
+    $curve: 1 - math.pow(1 - $t, math.div(1, $curve-factor));
+    @if $curve-factor > 1 {
+      $curve: math.pow($t, $curve-factor);
+    }
+
+    $L: $min-L + ($max-L - $min-L) * $curve;
+    $scale: map.merge(
+      $scale,
+      (
+        $step: $L,
+      )
+    );
+  }
+
+  @return $scale;
+}
+
+@function get-hue-family($hue) {
+  $normalized-hue: normalize-hue($hue);
+
+  @if ($normalized-hue >= 345) or ($normalized-hue < 30) {
+    @return 'red';
+  }
+  @if ($normalized-hue >= 30) and ($normalized-hue < 70) {
+    @return 'orange';
+  }
+  @if ($normalized-hue >= 70) and ($normalized-hue < 120) {
+    @return 'yellow';
+  }
+  @if ($normalized-hue >= 120) and ($normalized-hue < 160) {
+    @return 'green';
+  }
+  @if ($normalized-hue >= 160) and ($normalized-hue < 220) {
+    @return 'cyan';
+  }
+  @if ($normalized-hue >= 220) and ($normalized-hue < 280) {
+    @return 'blue';
+  }
+  @if ($normalized-hue >= 280) and ($normalized-hue < 320) {
+    @return 'purple';
+  }
+  @if ($normalized-hue >= 320) and ($normalized-hue < 345) {
+    @return 'magenta';
+  }
+
+  @return 'red';
+}
+
+@function calculate-perceptual-chroma($base-oklch, $target-L, $hue-family) {
+  $base-C: map.get($base-oklch, C);
+  $h: map.get($base-oklch, h);
+
+  $range: map.get($hue-lightness-ranges, $hue-family);
+  $optimal: map.get($range, optimal);
+  $optimal-min: list.nth($optimal, 1); // 1-indexed
+  $optimal-max: list.nth($optimal, 2); // 1-indexed
+  $earth-tone: map.get($range, earth-tone);
+
+  $max-chroma: calculate-max-chroma($target-L, $h);
+  $base-max-chroma: calculate-max-chroma(map.get($base-oklch, L), $h);
+  $chroma-ratio: 0;
+  @if $base-max-chroma > 0 {
+    $chroma-ratio: math.div($base-C, $base-max-chroma);
+  }
+
+  $base-chroma-scale: $max-chroma * $chroma-ratio * 1;
+
+  // Earth tone optimization for yellow, orange, green
+  @if $earth-tone and ($target-L < $optimal-min) {
+    $range-min: map.get($range, min);
+    $earth-tone-range: $optimal-min - $range-min;
+    $position: math.div($optimal-min - $target-L, $earth-tone-range);
+    $earth-clamp: math.max(0.8, 1 - $position * 0.6);
+
+    $earth-tone-chroma: $max-chroma * $earth-clamp;
+    $scaled-chroma: $earth-tone-chroma * $chroma-ratio;
+
+    @return math.min($scaled-chroma * 1, $max-chroma);
+  }
+
+  // Standard perceptual adjustments for non-earth-tone colors
+  $perceptual-multiplier: 1;
+  $range-min: map.get($range, min);
+  $range-max: map.get($range, max);
+
+  @if $target-L < $range-min {
+    $fade-range: 0.1;
+    $fade-amount: math.max(0, math.div($target-L - ($range-min - $fade-range), $fade-range));
+    $perceptual-multiplier: 0.6 + 0.3 * $fade-amount;
+  } @else if $target-L < $optimal-min {
+    $distance: math.div($optimal-min - $target-L, $optimal-min - $range-min);
+    $perceptual-multiplier: 0.8 + 0.2 * (1 - $distance);
+  } @else if ($target-L > $optimal-max) and ($target-L < $range-max) {
+    $distance: math.div($target-L - $optimal-max, $range-max - $optimal-max);
+    $perceptual-multiplier: 0.9 + 0.1 * (1 - $distance);
+  } @else if $target-L > $range-max {
+    $fade-range: 0.05;
+    $fade-amount: math.max(0, 1 - math.div($target-L - $range-max, $fade-range));
+    $perceptual-multiplier: 0.7 + 0.2 * $fade-amount;
+  }
+
+  @return math.min($base-chroma-scale * $perceptual-multiplier, $max-chroma);
+}
+
+@function get-relative-luminance($color) {
+  $r: math.div(color.channel($color, 'red', $space: rgb), 255);
+  $g: math.div(color.channel($color, 'green', $space: rgb), 255);
+  $b: math.div(color.channel($color, 'blue', $space: rgb), 255);
+
+  $r-lin: srgb-channel-to-linear($r);
+  $g-lin: srgb-channel-to-linear($g);
+  $b-lin: srgb-channel-to-linear($b);
+
+  @return 0.2126 * $r-lin + 0.7152 * $g-lin + 0.0722 * $b-lin;
+}
+
+@function luminance-to-oklab-l($luminance) {
+  $target-Y: constrain($luminance, 0.000001, 0.999999);
+  $low: 0;
+  $high: 1;
+  $best: 0.5;
+
+  @for $i from 1 through 24 {
+    $mid: math.div($low + $high, 2);
+    $candidate: oklch-to-rgb(
+      (
+        L: $mid,
+        C: 0,
+        h: 0,
+      )
+    );
+    $measured-Y: get-relative-luminance($candidate);
+    $best: $mid;
+
+    @if $measured-Y < $target-Y {
+      $low: $mid;
+    } @else {
+      $high: $mid;
+    }
+  }
+
+  @return $best;
+}
+
+@function oklab-l-to-luminance($L) {
+  $lightness: constrain($L, 0.000001, 0.999999);
+  $candidate: oklch-to-rgb(
+    (
+      L: $lightness,
+      C: 0,
+      h: 0,
+    )
+  );
+
+  @return get-relative-luminance($candidate);
+}
+
+@function calculate-cusp-for-hue($hue) {
+  $max-chroma: 0;
+  $cusp-L: 0.5; // Start with middle lightness
+
+  // Search through lightness range to find maximum chroma
+  @for $i from 1 through 46 {
+    // 0.05 to 0.95 in 0.02 increments
+    $L: 0.05 + ($i - 1) * 0.02;
+    $chroma: calculate-max-chroma($L, $hue);
+    @if $chroma > $max-chroma {
+      $max-chroma: $chroma;
+      $cusp-L: $L;
+    }
+  }
+
+  @return (L: $cusp-L, C: $max-chroma);
+}
+
+@function get-required-contrast(
+  $steps,
+  $step-index1,
+  $step-index2,
+  $total-range,
+  $target-AA,
+  $target-AAA
+) {
+  $index-distance: math.abs($step-index2 - $step-index1);
+  $value-distance: math.abs(
+    list.nth($steps, $step-index2) - list.nth($steps, $step-index1)
+  ); // 1-indexed
+  $relative-distance: math.div($value-distance, $total-range);
+
+  // More gradual contrast requirements for smoother midtone transitions
+  @if $index-distance == 1 {
+    @return 1.2; // Adjacent steps: very modest contrast for smooth transitions
+  } @else if $relative-distance < 0.2 {
+    @return 1.5; // Very close steps: minimal differentiation
+  } @else if $relative-distance < 0.4 {
+    @return 2; // Close steps: gentle differentiation
+  } @else if $relative-distance < 0.6 {
+    @return 3; // Medium distance: moderate contrast
+  } @else if $relative-distance < 0.8 {
+    @return $target-AA; // Far steps: AA-level contrast
+  } @else {
+    @return $target-AAA; // Very far apart: AAA-level contrast
+  }
+}
+
+@function generate-geometric-luminance-progression(
+  $max-lum,
+  $steps,
+  $hue,
+  $target-AA: 4.5,
+  $target-AAA: 7
+) {
+  $num-steps: list.length($steps);
+
+  @if $num-steps < 2 {
+    @return math.div($max-lum, 2); // Single step fallback
+  }
+
+  $lightest-luminance: require-relative-luminance($max-lum, '$max-lum');
+  $darkest-luminance: 0.005;
+  $required-ratio: required-contrast-ratio-per-gap($steps, $scale-contrast-contracts);
+  $lightest-shifted: $lightest-luminance + 0.05;
+  $darkest-shifted: $darkest-luminance + 0.05;
+  $available-total-ratio: math.div($lightest-shifted, $darkest-shifted);
+  $available-ratio-per-gap: math.pow($available-total-ratio, math.div(1, $num-steps - 1));
+  $epsilon: 0.000001;
+
+  @if $available-ratio-per-gap + $epsilon < $required-ratio {
+    @error 'Contrast contracts are impossible within the requested luminance range. Required per-gap ratio: #{$required-ratio}; available per-gap ratio: #{$available-ratio-per-gap}.';
+  }
+
+  $progression: ();
+  @for $i from 1 through $num-steps {
+    $shifted-luminance: math.div($lightest-shifted, math.pow($available-ratio-per-gap, $i - 1));
+    $progression: list.append($progression, $shifted-luminance - 0.05);
+  }
+
+  @return $progression;
+}
+
+@function apply-bezold-brucke-shift($hue, $lightness, $hue-family) {
+  $L-mid: 0.3;
+  $L-min: 0.05;
+
+  @if $lightness >= $L-mid {
+    @return $hue;
+  }
+  @if not list.index(('yellow', 'orange'), $hue-family) {
+    @return $hue;
+  }
+
+  $t: math.max(0, math.div($L-mid - $lightness, $L-mid - $L-min));
+  $t-ease: 3 * $t * $t - 2 * $t * $t * $t; // Cubic ease
+
+  $delta-h: 10; // Degrees toward red-brown
+  @if $hue-family == 'yellow' {
+    $delta-h: 20;
+  }
+  @return normalize-hue($hue - $delta-h * $t-ease);
+}
+
+@function is-color-black($color) {
+  // Only detect as black if ALL channels are very low (true black)
+  // This prevents legitimate dark colors from being converted to grayscale
+  // Made more conservative to avoid converting dark teal/colored values
+  @return color.channel($color, 'red') <= 2 and color.channel($color, 'green') <= 2 and
+    color.channel($color, 'blue') <= 2;
+}
+
+@function interpolate-colors($color1, $color2) {
+  @return rgb(
+    math.round(math.div(color.channel($color1, 'red') + color.channel($color2, 'red'), 2)),
+    math.round(math.div(color.channel($color1, 'green') + color.channel($color2, 'green'), 2)),
+    math.round(math.div(color.channel($color1, 'blue') + color.channel($color2, 'blue'), 2))
+  );
+}
+
+@function adjust-black-colors($scale, $steps) {
+  $adjusted-scale: $scale;
+  $black-color: rgb(0, 0, 0);
+
+  @each $step in $steps {
+    @if map.has-key($adjusted-scale, $step) {
+      $current-color: map.get($adjusted-scale, $step);
+
+      @if is-color-black($current-color) {
+        // Find the next lighter color in the scale
+        $next-lighter-color: null;
+
+        @each $check-step in $steps {
+          @if $check-step < $step {
+            @if map.has-key($adjusted-scale, $check-step) {
+              $check-color: map.get($adjusted-scale, $check-step);
+              @if not is-color-black($check-color) {
+                $next-lighter-color: $check-color;
+              }
+            }
+          }
+        }
+
+        // If we found a next lighter color, create midpoint
+        @if $next-lighter-color {
+          $adjusted-scale: map.merge(
+            $adjusted-scale,
+            (
+              $step: interpolate-colors($black-color, $next-lighter-color),
+            )
+          );
+        }
+      }
+    }
+  }
+
+  @return $adjusted-scale;
+}
+
+@function generate-scale-color-at-lightness(
+  $lightness,
+  $base-oklch,
+  $hue-family,
+  $is-anchor: false
+) {
+  $base-lightness: map.get($base-oklch, L);
+  $base-chroma: map.get($base-oklch, C);
+  $base-hue: map.get($base-oklch, h);
+  $adjusted-hue: apply-bezold-brucke-shift($base-hue, $lightness, $hue-family);
+  $max-chroma: calculate-max-chroma($lightness, $adjusted-hue);
+  $target-chroma: math.min($base-chroma, $max-chroma);
+
+  @if not $is-anchor {
+    $distance-from-anchor: math.abs($lightness - $base-lightness);
+    $exponent: -$distance-from-anchor * 2;
+    $chroma-falloff: math.pow($e, $exponent);
+    $target-chroma: math.min($base-chroma * $chroma-falloff, $max-chroma);
+  }
+
+  $oklch-point: (
+    L: $lightness,
+    C: $target-chroma,
+    h: $adjusted-hue,
+  );
+
+  @return (
+    color: oklch-to-rgb($oklch-point),
+    adjusted-hue: $adjusted-hue,
+    max-chroma: $max-chroma,
+    target-chroma: $target-chroma
+  );
+}
+
+@function solve-lightness-for-luminance($target-Y, $base-oklch, $hue-family, $is-anchor: false) {
+  $target-Y: require-relative-luminance($target-Y, '$target-Y');
+  $low: 0;
+  $high: 1;
+  $best: 0.5;
+
+  @for $i from 1 through 24 {
+    $mid: math.div($low + $high, 2);
+    $candidate: generate-scale-color-at-lightness($mid, $base-oklch, $hue-family, $is-anchor);
+    $candidate-color: map.get($candidate, color);
+    $measured-Y: get-relative-luminance($candidate-color);
+    $best: $mid;
+
+    @if $measured-Y < $target-Y {
+      $low: $mid;
+    } @else {
+      $high: $mid;
+    }
+  }
+
+  @return $best;
+}
+
+@function generate-color-scale($base-color, $step-count: list.length($scale-steps)) {
+  $steps: get-scale-steps($step-count);
+
+  // Validate steps
+  @if list.length($steps) < 2 {
+    @error 'Need at least 2 steps to generate a scale';
+  }
+
+  // Extract base color properties
+  $base-oklch: rgb-to-oklch($base-color);
+  $base-lum: get-relative-luminance($base-color);
+  $hue-family: get-hue-family(map.get($base-oklch, h));
+
+  // Generate dynamic luminance progression for these specific steps
+  $max-lum: 0.95;
+  $luminance-progression: generate-geometric-luminance-progression(
+    $max-lum,
+    $steps,
+    map.get($base-oklch, h),
+    4.5,
+    7
+  );
+
+  // Find natural anchor position based on Y-space proximity
+  $natural-step-index: math.round(math.div(list.length($steps), 2)); // Default middle
+  $min-diff: 999999;
+
+  @for $i from 1 through list.length($steps) {
+    $step-lum: list.nth($luminance-progression, $i); // 1-indexed
+    $diff: math.abs($step-lum - $base-lum);
+    @if $diff < $min-diff {
+      $min-diff: $diff;
+      $natural-step-index: $i;
+    }
+  }
+
+  $natural-step: list.nth($steps, $natural-step-index); // 1-indexed
+
+  // Build color scale
+  $scale: ();
+  $chroma-profile: ();
+
+  @for $i from 1 through list.length($steps) {
+    $step: list.nth($steps, $i); // 1-indexed
+    $target-Y: list.nth($luminance-progression, $i); // 1-indexed
+    $is-anchor: $i == $natural-step-index;
+    $target-L: solve-lightness-for-luminance($target-Y, $base-oklch, $hue-family, $is-anchor);
+    $final-color: generate-scale-color-at-lightness(
+      $target-L,
+      $base-oklch,
+      $hue-family,
+      $is-anchor
+    );
+    $max-chroma: map.get($final-color, max-chroma);
+
+    $chroma-profile: map.merge(
+      $chroma-profile,
+      (
+        $step: $max-chroma,
+      )
+    );
+
+    $scale: map.merge(
+      $scale,
+      (
+        $step: map.get($final-color, color),
+      )
+    );
+  }
+
+  // Adjust black colors to be midpoints between black and next lighter color
+  $scale: adjust-black-colors($scale, $steps);
+  $contrast-valid: require-scale-contrast-contracts($scale, $scale-contrast-contracts);
+
+  // Add metadata (matching JS implementation)
+  $scale: map.merge(
+    $scale,
+    (
+      'natural-step': $natural-step,
+      'hue-family': $hue-family,
+      'anchored-color': $base-color,
+      'chroma-profile': $chroma-profile,
+      'custom-steps': $steps,
+    )
+  );
+
+  @return $scale;
+}
+
+@function generate-perceptual-grayscale($step-count: list.length($scale-steps)) {
+  $steps: get-scale-steps($step-count);
+  $lightness-scale: generate-perceptual-lightness-scale(1, $steps);
+  $scale: ();
+
+  @each $step, $target-L in $lightness-scale {
+    // Create truly neutral gray with zero chroma and undefined hue
+    $gray-oklch: (
+      L: $target-L,
+      C: 0,
+      h: 0,
+    );
+    $scale: map.merge(
+      $scale,
+      (
+        $step: oklch-to-rgb($gray-oklch),
+      )
+    );
+  }
+
+  // Adjust black colors to be midpoints between black and next lighter color
+  $scale: adjust-black-colors($scale, $steps);
+
+  // Build chromaProfile for consistency (grayscale has zero chroma potential)
+  $chroma-profile: ();
+  @each $step in $steps {
+    @if map.has-key($scale, $step) {
+      $chroma-profile: map.merge(
+        $chroma-profile,
+        (
+          $step: 0,
+        )
+      );
+    }
+  }
+
+  $scale: map.merge(
+    $scale,
+    (
+      'chroma-profile': $chroma-profile,
+      'natural-step': list.nth($steps, math.round(math.div(list.length($steps), 2))),
+      // 1-indexed
+      'hue-family': 'neutral',
+    )
+  );
+
+  @return $scale;
+}
+
+@function get-scale-color($scale, $step) {
+  // First try the step as-is (for actual step values)
+  @if map.has-key($scale, $step) {
+    @return map.get($scale, $step);
+  }
+
+  // If not found, try converting normalized step to actual step
+  $actual-step: get-actual-step($step);
+  @if map.has-key($scale, $actual-step) {
+    @return map.get($scale, $actual-step);
+  }
+
+  // Find closest numeric step
+  $closest-step: null;
+  $min-diff: 999999;
+  @each $key, $value in $scale {
+    @if meta.type-of($key) == 'number' {
+      $diff: math.abs($key - $step);
+      @if $diff < $min-diff {
+        $min-diff: $diff;
+        $closest-step: $key;
+      }
+    }
+  }
+  @if $closest-step != null {
+    @return map.get($scale, $closest-step);
+  }
+
+  @warn "No color found for step #{$step} in scale.";
+  @return #000000;
+}
+
+@function get-normalized-scale($scale) {
+  @return remap-scale-to-normalized($scale);
+}
+
+@function find-step-index($step, $steps: $scale-steps) {
+  @for $i from 1 through list.length($steps) {
+    @if list.nth($steps, $i) == $step {
+      @return $i;
+    }
+  }
+  @return null;
+}
+
+@function get-color-at-offset($scale, $base-step, $steps) {
+  // Convert normalized step to actual step if needed
+  $actual-base-step: get-actual-step($base-step);
+
+  // Find the index of the base step
+  $base-index: find-step-index($actual-base-step);
+  @if $base-index == null {
+    @warn "Base step #{$base-step} not found in scale";
+    @return null;
+  }
+
+  // Calculate target index
+  $target-index: $base-index + $steps;
+
+  // Check bounds
+  @if $target-index < 1 or $target-index > list.length($scale-steps) {
+    @warn "Target step index #{$target-index} is out of bounds (1-#{list.length($scale-steps)})";
+    @return null;
+  }
+
+  // Get the actual step value at the target index
+  $target-step: list.nth($scale-steps, $target-index);
+
+  // Return the color at that step
+  @return get-scale-color($scale, $target-step);
+}
+
+@function get-lighter-color($scale, $base-step, $steps: 1) {
+  @return get-color-at-offset($scale, $base-step, -$steps);
+}
+
+@function get-darker-color($scale, $base-step, $steps: 1) {
+  @return get-color-at-offset($scale, $base-step, $steps);
+}
+
+@function get-color-range($scale, $base-step, $range: 2) {
+  $actual-base-step: get-actual-step($base-step);
+  $base-index: find-step-index($actual-base-step);
+
+  @if $base-index == null {
+    @warn "Base step #{$base-step} not found in scale";
+    @return ();
+  }
+
+  $range-map: ();
+  $start-index: math.max(1, $base-index - $range);
+  $end-index: math.min(list.length($scale-steps), $base-index + $range);
+
+  @for $i from $start-index through $end-index {
+    $step: list.nth($scale-steps, $i);
+    $normalized-step: get-normalized-step($step);
+    $color: get-scale-color($scale, $step);
+    $range-map: map.merge(
+      $range-map,
+      (
+        $normalized-step: $color,
+      )
+    );
+  }
+
+  @return $range-map;
+}
+
+@function calculate-contrast($color1, $color2) {
+  $lum1: get-relative-luminance($color1);
+  $lum2: get-relative-luminance($color2);
+  $lighter: math.max($lum1, $lum2);
+  $darker: math.min($lum1, $lum2);
+  @return math.div($lighter + 0.05, $darker + 0.05);
+}
+
+@function get-text-color($bg-color) {
+  $black-contrast: calculate-contrast($bg-color, #000000);
+  $white-contrast: calculate-contrast($bg-color, #ffffff);
+
+  @if $black-contrast >= $white-contrast {
+    @return #000000;
+  }
+
+  @return #ffffff;
+}
+
+@function require-text-contrast($bg-color, $minimum: 4.5) {
+  $text-color: get-text-color($bg-color);
+  $contrast: calculate-contrast($bg-color, $text-color);
+
+  @if $contrast < $minimum {
+    @error 'No black/white text color candidate reaches #{$minimum}:1 contrast against #{$bg-color}. Best candidate #{$text-color} gives #{$contrast}:1.';
+  }
+
+  @return $text-color;
+}
+
+@function get-harmony-chroma($L, $hue, $adjusted-base-chroma, $chroma-multiplier: 1) {
+  $max-chroma: calculate-max-chroma($L, $hue);
+  $target-chroma: $adjusted-base-chroma * $chroma-multiplier;
+  @return math.min($target-chroma, $max-chroma);
+}
+
+@function generate-harmony-colors($base-color) {
+  $base-oklch: rgb-to-oklch($base-color);
+  $hue-family: get-hue-family(map.get($base-oklch, h));
+
+  // Use gamut-adjusted base chroma for harmony calculations
+  $adjusted-base-chroma: calculate-perceptual-chroma(
+    $base-oklch,
+    map.get($base-oklch, L),
+    $hue-family
+  );
+
+  $harmony: ();
+
+  // Complementary (180° opposite)
+  $comp-hue: normalize-hue(map.get($base-oklch, h) + 180);
+  $harmony: map.merge(
+    $harmony,
+    (
+      complementary: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $comp-hue, $adjusted-base-chroma),
+            h: $comp-hue,
+          )
+        ),
+    )
+  );
+
+  // Triadic (120° intervals)
+  $tri1-hue: normalize-hue(map.get($base-oklch, h) + 120);
+  $tri2-hue: normalize-hue(map.get($base-oklch, h) + 240);
+  $harmony: map.merge(
+    $harmony,
+    (
+      triadic1: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $tri1-hue, $adjusted-base-chroma),
+            h: $tri1-hue,
+          )
+        ),
+      triadic2: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $tri2-hue, $adjusted-base-chroma),
+            h: $tri2-hue,
+          )
+        ),
+    )
+  );
+
+  // Analogous (30° intervals) - slightly reduced chroma for subtlety
+  $ana1-hue: normalize-hue(map.get($base-oklch, h) + 30);
+  $ana2-hue: normalize-hue(map.get($base-oklch, h) - 30);
+  $harmony: map.merge(
+    $harmony,
+    (
+      analogous1: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $ana1-hue, $adjusted-base-chroma, 0.8),
+            h: $ana1-hue,
+          )
+        ),
+      analogous2: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $ana2-hue, $adjusted-base-chroma, 0.8),
+            h: $ana2-hue,
+          )
+        ),
+    )
+  );
+
+  // Split complementary
+  $split1-hue: normalize-hue(map.get($base-oklch, h) + 150);
+  $split2-hue: normalize-hue(map.get($base-oklch, h) + 210);
+  $harmony: map.merge(
+    $harmony,
+    (
+      split-comp1: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $split1-hue, $adjusted-base-chroma),
+            h: $split1-hue,
+          )
+        ),
+      split-comp2: oklch-to-rgb(
+          (
+            L: map.get($base-oklch, L),
+            C: get-harmony-chroma(map.get($base-oklch, L), $split2-hue, $adjusted-base-chroma),
+            h: $split2-hue,
+          )
+        ),
+    )
+  );
+
+  @return $harmony;
+}
+
+@mixin export-color-scale($name, $scale, $prefix: $color-prefix) {
+  // Remap the scale to use normalized step names for export
+  $normalized-scale: remap-scale-to-normalized($scale);
+  @each $step, $color in $normalized-scale {
+    @if meta.type-of($color) == 'color' {
+      --#{$prefix}-#{$name}-#{$step}: #{$color};
+    }
+  }
+}
+
+@mixin export-harmony-colors($name, $harmony, $prefix: $color-prefix) {
+  @each $harmony-type, $color in $harmony {
+    --#{$prefix}-#{$name}-#{$harmony-type}: #{$color};
+  }
+}
+
+@mixin export-color-system($colors, $prefix: $color-prefix) {
+  :root {
+    // Generate and export color scales
+    @each $name, $color in $colors {
+      $scale: generate-color-scale($color);
+      @include export-color-scale($name, $scale, $prefix);
+      $harmony: generate-harmony-colors($color);
+      @include export-harmony-colors($name, $harmony, 'harmony-' + $prefix);
+    }
+    // Generate and export grayscale
+    $grayscale: generate-perceptual-grayscale();
+    @include export-color-scale('grayscale', $grayscale, $prefix);
+    // Export absolute colors
+    --#{$prefix}-absolute-white: #{rgb(255, 255, 255)};
+    --#{$prefix}-absolute-black: #{rgb(0, 0, 0)};
+  }
+}
+
+@function generate-primitives-from-map($color-map) {
+  $primitives: ();
+  @each $name, $color in $color-map {
+    $primitives: map.merge(
+      $primitives,
+      (
+        $name: generate-color-scale($color),
+      )
+    );
+  }
+  // Always add grayscale
+  $primitives: map.merge(
+    $primitives,
+    (
+      'grayscale': generate-perceptual-grayscale(),
+    )
+  );
+  @return $primitives;
+}
+
+// // // Define your brand colors
+// $brand-colors: (
+//   'purple': #b200a1,
+//   'navy': #090082,
+//   'red': #ff3cac,
+//   'gold': #ffd966,
+//   'white': #fafafa,
+// );
+
+// // Generate complete color system
+// @include export-color-system($brand-colors);

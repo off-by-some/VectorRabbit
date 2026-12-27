@@ -1,0 +1,176 @@
+@use '../lib/themes' as themes;
+
+// What changes from one environment to the next, and nothing else. Later entries win.
+// The environments themselves are described in styles/_environments.scss.
+
+$responsive: (
+  wide: (
+    reference: (
+      scale: (
+        // 1440 by 900 is 16px. Follows whichever side is tighter, at two thirds of its pace,
+        // so a big monitor gets a bigger page and not just a bigger margin.
+        root: clamp(0.875rem, 0.4rem + min(0.667vw, 1.067vh), 1.75rem),
+      ),
+    ),
+    theme: (
+      type: (
+        title: 2.75rem,
+        headline: 2.25rem,
+        name: 1.5rem,
+      ),
+      layout: (
+        align: start,
+        justify: flex-start,
+        opposite: end,
+        spread: space-between,
+        gutter: min(4rem, 5vw),
+        nav: 2rem,
+        column: 100%,
+        columns: (
+          shelf: 4,
+        ),
+      ),
+    ),
+    component: (
+      option: (
+        size: 5.75rem,
+        columns: 2,
+        align: flex-start,
+        text: 1.25rem,
+        detail: block,
+      ),
+    ),
+    feature: (
+      workspace: (
+        column: 100%,
+        facts: flex,
+      ),
+      stage: (
+        band: 5.25rem,
+        side: 3rem,
+        edge: 1.25rem,
+        corner: 12rem,
+        corner-snug: 8.5rem,
+      ),
+      steps: (
+        tray: themes.reference('theme.color.surface.sunken'),
+        current: themes.reference('theme.color.action.background'),
+        current-text: themes.reference('theme.color.action.text'),
+      ),
+    ),
+  ),
+
+  short: (
+    theme: (
+      layout: (
+        gutter: 2rem,
+      ),
+    ),
+    component: (
+      option: (
+        size: 3.5rem,
+        columns: 4,
+        align: center,
+        text: 1.125rem,
+        detail: none,
+      ),
+    ),
+    feature: (
+      header: 3.5rem,
+      workspace: (
+        header: 3.5rem,
+        panel: 20rem,
+        facts: none,
+      ),
+      stage: (
+        band: 4.25rem,
+        side: 1rem,
+        edge: 0.5rem,
+      ),
+    ),
+  ),
+
+  spread: (
+    theme: (
+      type: (
+        hero: clamp(2.75rem, 7.6vw, 6.75rem),
+        chapter: clamp(2.125rem, 4.4vw, 4rem),
+        intro: clamp(1.125rem, 1.4vw, 1.25rem),
+      ),
+    ),
+    feature: (
+      landing: (
+        align: start,
+        columns: repeat(2, minmax(0, 1fr)),
+        gap: clamp(2rem, 4.5vw, 4rem),
+        space: min(8vh, 4.5rem),
+        row: 2.25rem,
+        tool: 27.5rem,
+        laptop: min(17.5rem, 30vw),
+        chooser: 100%,
+      ),
+      rabbit: (
+        whole: min(clamp(18.75rem, 41vw, 36.25rem), 84vh),
+        apart: min(clamp(18.75rem, 50vw, 47.5rem), 92vh),
+        joined: min(clamp(18.75rem, 52vw, 50rem), 94vh),
+      ),
+      compare: (
+        height: min(clamp(26.25rem, 44vw, 41.25rem), max(20rem, 84vh)),
+      ),
+      van: (
+        width: clamp(28.75rem, 51vw, 50rem),
+        scene: 22.5rem,
+        above: clamp(1.5rem, calc(29.6vw - 19.5rem), 9.375rem),
+        turns: 1440deg,
+      ),
+      burrow: (
+        columns: repeat(3, minmax(0, 1fr)),
+        gap: 3.5rem,
+        carrots: 1,
+      ),
+    ),
+  ),
+
+  paired: (
+    feature: (
+      burrow: (
+        columns: repeat(2, minmax(0, 1fr)),
+        gap: 2.75rem,
+        carrots: 0.45,
+      ),
+    ),
+  ),
+
+  low: (
+    theme: (
+      type: (
+        hero: clamp(2.5rem, 7vw, 4rem),
+      ),
+    ),
+    feature: (
+      landing: (
+        gap: 1.5rem,
+      ),
+      burrow: (
+        carrots: 0.3,
+      ),
+    ),
+  ),
+
+  touch: (
+    component: (
+      control: (
+        size: max(2.75rem, 44px),
+      ),
+      swatch: (
+        size: max(2.75rem, 40px),
+      ),
+    ),
+    feature: (
+      stage: (
+        corner: 0,
+        corner-snug: 0,
+      ),
+    ),
+  ),
+);

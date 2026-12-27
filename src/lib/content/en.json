@@ -1,0 +1,94 @@
+{
+  "repo": "https://github.com/off-by-some/VectorRabbit",
+  "nav": {
+    "features": "What it does",
+    "repo": "GitHub"
+  },
+  "hero": {
+    "title": ["Pixels in.", "Vectors out."],
+    "text": "Turn any PNG, JPG or WebP into a clean SVG you can edit. It’s free, there’s no account, and your picture never leaves your device."
+  },
+  "chooser": {
+    "choose": "Choose a picture",
+    "drop": "or drop or paste one anywhere",
+    "samples": "Nothing handy? Try one"
+  },
+  "size": {
+    "title": "Any size you like",
+    "text": "Scale your SVG from a sticker to the side of a van. Downloads are free, with no watermark. Need pixels? Save a PNG, JPG or WebP too.",
+    "sizes": ["Sticker", "Side of a van"]
+  },
+  "colors": {
+    "title": "Pick the colors",
+    "text": [
+      "Change a color once and every shape that wears it changes too. Keep all the shades in your picture, or choose a palette of 2 to 24."
+    ]
+  },
+  "pieces": {
+    "title": "Every piece is yours",
+    "text": [
+      "Your picture is traced into real shapes, not one flat image. Tap a piece to recolor or remove it."
+    ]
+  },
+  "groups": {
+    "title": "Group what goes together",
+    "text": [
+      "A group is a named folder in your SVG, called a ",
+      "<g> tag",
+      ", so it’s easy to find in Figma or in code. Shapes inside it that share a color merge into one."
+    ]
+  },
+  "browser": {
+    "title": "It all runs in your browser",
+    "text": [
+      "There are no accounts to create, subscriptions to manage or artwork to hand over. You won’t get emails either, because we never ask for yours. Turn off your Wi-Fi and it still works."
+    ],
+    "source": "Open source on GitHub"
+  },
+  "ending": {
+    "title": ["This rabbit’s", "yours."],
+    "text": "Take it with you as an SVG. Then see what your own picture turns into.",
+    "save": "Save your rabbit"
+  },
+  "burrow": {
+    "title": "Down the rabbit hole",
+    "text": "A few good questions, answered on the way down.",
+    "rooms": {
+      "studio": {
+        "label": "A studio, with a tulip on the easel that is half pixels and half shapes",
+        "question": "Can I convert both PNG and JPG to SVG?",
+        "answer": "Yes, and WebP too. Choose a picture and it’s traced for you, with nothing to set up first."
+      },
+      "gallery": {
+        "label": "A gallery hung with a logo, a letter and a bird",
+        "question": "Which pictures work best?",
+        "answer": "Logos, icons, lettering and drawings come out cleanest. Photos work too, but they need many more shapes, so the file is bigger."
+      },
+      "workshop": {
+        "label": "A workshop, with a shape being bent by its handles",
+        "question": "Is it a real SVG, or a picture inside one?",
+        "answer": "Real shapes. Recolor, group or remove them here, or open the SVG in Illustrator, Figma or Inkscape and change anything you like."
+      },
+      "pantry": {
+        "label": "A pantry full of carrots",
+        "question": "Is it really free?",
+        "answer": "Yes. There’s no account, no watermark and no limit on how many you make. The code is open source under the MIT license."
+      },
+      "bedroom": {
+        "label": "A bedroom, with a locked trunk by the bed",
+        "question": "Are my pictures uploaded anywhere?",
+        "answer": "No. The tracing runs in your browser, so your picture stays on your device."
+      }
+    }
+  },
+  "projects": {
+    "recent": "Recent projects",
+    "all": "Your projects",
+    "kept": "These are saved in this browser, so clearing your browsing data clears them too.",
+    "none": "Nothing here yet. Choose a picture and it’s saved as you work."
+  },
+  "footer": {
+    "text": "Free and open source, under the",
+    "license": "MIT license"
+  }
+}
