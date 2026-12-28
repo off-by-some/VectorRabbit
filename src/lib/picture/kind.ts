@@ -18,6 +18,10 @@ const FLAT = 0.6;
 const REST_FLAT = 0.8;
 // Small pictures only have spots near edges, where even artwork is smudged.
 const REST_FLAT_NEAR = 0.45;
+// Painted or generated artwork is never quite flat, but unlike a photo it is almost flat everywhere.
+const FAINT = 2;
+const FAINT_EVERYWHERE = 0.9;
+const REST_FAINT = 0.93;
 // Artwork can carry a paper texture, but then only on a handful of colors.
 const FEW = 3;
 const SAME = 25;
@@ -41,9 +45,9 @@ function range({ data, width }: Pixels, x: number, y: number, reach: number) {
   return widest;
 }
 
-/** The part of these spots with no grain at all. Compression leaves a little, even on artwork. */
-const flatness = (spots: { grain: number }[]) =>
-  spots.length ? spots.filter(({ grain }) => grain === 0).length / spots.length : 1;
+/** The part of these spots with no more grain than this. Compression leaves a little, even on artwork. */
+const flatness = (spots: { grain: number }[], most = 0) =>
+  spots.length ? spots.filter(({ grain }) => grain <= most).length / spots.length : 1;
 
 /** How much of a picture its few biggest colors cover, 0 to 1. */
 function coverage(colors: Triple[]) {
@@ -66,6 +70,7 @@ function coverage(colors: Triple[]) {
 /**
  * Artwork is perfectly flat away from its edges. A camera never is, though a photo may sit on a
  * flat backdrop. So the backdrop has to be flat, and so does the rest, unless it is a few colors.
+ * Faint grain is fine when there is nothing stronger anywhere.
  */
 export function guessKind(pixels: Pixels): Kind {
   const { data, width, height } = pixels;
@@ -85,7 +90,7 @@ export function guessKind(pixels: Pixels): Kind {
       spots.push({ grain: range(pixels, x, y, NEAR), color, clear });
     }
   }
-  if (spots.length < looked * CALM || flatness(spots) < FLAT) return 'photo';
+  if (spots.length < looked * CALM) return 'photo';
 
   const seen = new Map<number, number>();
   for (const { color } of spots) seen.set(color, (seen.get(color) ?? 0) + 1);
@@ -94,6 +99,10 @@ export function guessKind(pixels: Pixels): Kind {
   const clear = near.filter((spot) => spot.clear);
   const roomy = clear.length >= looked * ENOUGH;
   const rest = roomy ? clear : near;
+  if (roomy && flatness(spots, FAINT) >= FAINT_EVERYWHERE && flatness(clear, FAINT) >= REST_FAINT) {
+    return 'artwork';
+  }
+  if (flatness(spots) < FLAT) return 'photo';
   if (flatness(rest) >= (roomy ? REST_FLAT : REST_FLAT_NEAR)) return 'artwork';
   const colors = rest.map(({ color }) => toLab([color >> 16, (color >> 8) & 255, color & 255]));
   return coverage(colors) >= MOST ? 'artwork' : 'photo';

@@ -1,6 +1,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import path from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 import { artFolder, artSprite, iconLink } from './scripts/art.js';
 import { packEngine } from './scripts/engine.js';
@@ -35,5 +36,12 @@ export default defineConfig({
       $lib: path.resolve('./src/lib'),
       styles: path.resolve('./src/styles'),
     },
+  },
+  test: {
+    // Next to what they test.
+    include: ['{src,scripts}/**/*.test.{ts,js}'],
+    // Some trace a whole picture, and CI is slower than a laptop.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
   },
 });

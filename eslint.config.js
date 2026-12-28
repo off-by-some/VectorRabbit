@@ -17,8 +17,8 @@ const typeAware = { projectService: true, tsconfigRootDir: import.meta.dirname }
 
 export default tseslint.config(
   includeIgnoreFile(fileURLToPath(new URL('./.gitignore', import.meta.url))),
-  // Carried over from the first version unchanged, with their own tests.
-  { ignores: ['src/lib/editing/*.js', 'test/edit.test.mjs', 'test/palette.test.mjs'] },
+  // Carried over from the first version unchanged.
+  { ignores: ['src/lib/editing/*.js'] },
   js.configs.recommended,
   {
     name: 'base',

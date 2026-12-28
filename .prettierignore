@@ -2,6 +2,4 @@ node_modules
 storybook-static
 src/lib/editing/*.js
 src/styles/lib
-test/edit.test.mjs
-test/palette.test.mjs
 src/lib/landing/gait.json

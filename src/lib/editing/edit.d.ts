@@ -1,4 +1,4 @@
-// Types for edit.js, which stays plain JavaScript so its tests need no build.
+// Types for edit.js, which is plain JavaScript.
 export interface Shape {
   loops: number[][];
   /** The outline, as SVG path data. */
