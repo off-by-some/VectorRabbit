@@ -10,7 +10,14 @@ import {
   saveProject,
   saveStep,
 } from '$lib/projects/store';
-import type { PaletteColor, Project, Quality, Step, TraceSettings } from '$lib/projects/types';
+import type {
+  Kind,
+  PaletteColor,
+  Project,
+  Quality,
+  Step,
+  TraceSettings,
+} from '$lib/projects/types';
 import { withoutExtension } from '$lib/utils/format';
 import { isTouch } from '$lib/utils/platform';
 import { Editor } from './editor.svelte';
@@ -56,6 +63,7 @@ export class Workspace {
     return makeVector(editor.svg, about, picture, BITMAP_SIDE);
   });
   readonly ready = $derived(!!this.traced && !this.progress);
+  readonly kind = $derived.by<Kind>(() => this.settings.kind ?? this.picture.kind);
 
   #created = Date.now();
   #step: Step = 'trace';
@@ -125,8 +133,8 @@ export class Workspace {
   async trace() {
     this.stop();
     const job = (this.#job = new AbortController());
-    const { settings, picture } = this;
-    const key = `${settings.detail} ${settings.quality}`;
+    const { settings, picture, kind } = this;
+    const key = `${settings.detail} ${settings.quality} ${kind}`;
     const limited = settings.mode === 'palette';
     this.problem = '';
 
@@ -146,6 +154,7 @@ export class Workspace {
           height: canvas.height,
           detail: 2 ** (settings.detail / 10),
           maxPixels: PIXELS[settings.quality],
+          photo: kind === 'photo',
           palette: limited
             ? Uint8Array.from(
                 settings.palette.flatMap((c) => [...fromHex(c.hex), Math.round(c.alpha * 255)]),
@@ -222,6 +231,11 @@ export class Workspace {
     if (mixing) return;
     this.#soon = window.setTimeout(() => void this.trace(), wait);
     this.progress = { label: 'Getting ready…', part: 0 };
+  }
+
+  /** Agreeing with the guess leaves nothing to remember. */
+  setKind(kind: Kind) {
+    this.set({ kind: kind === this.picture.kind ? undefined : kind }, { wait: 0 });
   }
 
   #travel(from: TraceSettings[], to: TraceSettings[]) {

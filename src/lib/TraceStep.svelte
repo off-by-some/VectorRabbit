@@ -5,6 +5,7 @@
   import ColorPanel from '$lib/components/site/trace/ColorPanel';
   import DetailPanel from '$lib/components/site/trace/DetailPanel';
   import EditedNotice from '$lib/components/site/trace/EditedNotice';
+  import KindPanel from '$lib/components/site/trace/KindPanel';
   import QualityPanel from '$lib/components/site/trace/QualityPanel';
   import TraceProgress from '$lib/components/site/trace/TraceProgress';
   import CompareBar from '$lib/components/site/workspace/CompareBar';
@@ -78,6 +79,7 @@
   {:else}
     <ColorPanel {workspace} {sampling} onsample={() => (sampling = !sampling)} />
     <DetailPanel {workspace} />
+    <KindPanel {workspace} />
     <QualityPanel {workspace} />
   {/if}
   {#snippet facts()}

@@ -163,3 +163,20 @@ test('hidden groups stay out of the file and come back', () => {
   assert.doesNotMatch(writeSvg(doc, away), /Group-1/);
   assert.equal(writeSvg(doc, setHidden(away, state.groups[0].id, false)), writeSvg(doc, state));
 });
+
+test('outlines keep every hundredth of a pixel', () => {
+  const fine = svg.replace('c3 3 3 7 0 10l-10 0l0-10z', 'c3.01 3.25 2.5 7.07 0 10l-10 0l0-10z').replace('c3-3 3-7 0-10z', 'c2.5-2.93 3.01-6.75 0-10z');
+  const doc = readDoc(fine);
+  assert.deepEqual(paths(writeSvg(doc, doc.first)).map((p) => p.d).sort(), paths(fine).map((p) => p.d).sort());
+});
+
+test('a fade only merges with itself, and stays see-through when it is recolored', () => {
+  const fade = (id) => `<linearGradient id="${id}" x1="0" y1="0" x2="10" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#e00"/><stop offset="1" stop-color="#e00" stop-opacity="0.2"/></linearGradient>\n`;
+  const doc = readDoc(svg.replace('<defs>\n', `<defs>\n${fade('g0')}`).replace('<path fill="#e00"', '<path fill="url(#g0)"'));
+  const faded = doc.first.shapes.find((s) => s.paint.startsWith('url')), red = doc.first.shapes.find((s) => s.paint === '#e00');
+  const both = group(doc, doc.first, [faded, red]);
+  assert.equal(both.picked.length, 2);
+  assert.doesNotMatch(writeSvg(doc, doc.first), /<path stroke="url/);
+  const [made] = recolor(doc, doc.first, [faded], '#123456').picked;
+  assert.equal(made.alpha, 0.6);
+});

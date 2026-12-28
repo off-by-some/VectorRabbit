@@ -1,3 +1,4 @@
+import { fromHex } from '$lib/editing/palette.js';
 import { makeCanvas } from './picture';
 
 /** A traced picture. The SVG text is the truth; everything on screen is drawn from it. */
@@ -47,8 +48,14 @@ function readItems({ svg }: Vector) {
     if (gradient) {
       const [, id, x1, y1, x2, y2, from, to] = gradient;
       gradients[id] = pen.createLinearGradient(+x1, +y1, +x2, +y2);
-      gradients[id].addColorStop(0, from);
-      gradients[id].addColorStop(1, to);
+      const ends = row.split('<stop ').slice(1);
+      const colors = [from, to].map((color, i) => {
+        const opacity = /stop-opacity="([^"]+)"/.exec(ends[i])?.[1];
+        return opacity ? `rgb(${fromHex(color).join(' ')} / ${opacity})` : color;
+      });
+      colors.forEach((color, i) => {
+        gradients[id].addColorStop(i, color);
+      });
     }
   }
   return { list, line: Number(/stroke-width="([\d.]+)"/.exec(svg)![1]) };

@@ -8,6 +8,8 @@ export interface TraceJob {
   height: number;
   detail: number;
   maxPixels: number;
+  /** Photos keep their texture; in artwork, faint smudges beside edges are cleaned away. */
+  photo: boolean;
   /** RGBA bytes, or null to keep every shade. */
   palette: Uint8Array | null;
   /** The shapes an earlier run found, so a new palette starts from them. */
@@ -20,10 +22,10 @@ export type TraceNews =
 // What each engine stage is called, and the slice of the bar it fills.
 const STAGES: [label: string, from: number, to: number][] = [
   ['Getting ready…', 0, 0.02],
-  ['Finding the shapes…', 0.02, 0.52],
-  ['Finding the curves…', 0.52, 0.92],
-  ['Drawing the curves…', 0.92, 1],
-  ['Matching the colors…', 0.5, 0.52],
+  ['Finding the shapes…', 0.02, 0.4],
+  ['Drawing the curves…', 0.4, 0.5],
+  ['Checking every edge…', 0.5, 1],
+  ['Matching the colors…', 0.38, 0.4],
 ];
 
 /** Traces a picture. Abort the signal to stop at once. */

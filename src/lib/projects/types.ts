@@ -2,6 +2,7 @@ import type { EditState } from '$lib/editing/edit.js';
 
 export type Step = 'trace' | 'edit' | 'export';
 export type Quality = 'quick' | 'balanced' | 'best';
+export type Kind = 'artwork' | 'photo';
 
 export interface PaletteColor {
   hex: string;
@@ -15,6 +16,8 @@ export interface TraceSettings {
   /** -10 simple to 10 fine */
   detail: number;
   quality: Quality;
+  /** Only when someone disagreed with the guess in `Picture.kind`. */
+  kind?: Kind;
 }
 
 /** Everything needed to pick up where someone left off, except the picture itself. */

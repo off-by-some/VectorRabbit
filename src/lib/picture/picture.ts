@@ -5,6 +5,8 @@ import {
   type Sample,
   type Triple,
 } from '$lib/editing/palette.js';
+import type { Kind } from '$lib/projects/types';
+import { guessKind } from './kind';
 
 /** The picture someone gave us, decoded. */
 export interface Picture {
@@ -16,6 +18,8 @@ export interface Picture {
   colors: Sample[];
   /** Suggested palettes, from the fewest colors to the most. */
   palettes: string[][];
+  /** What it looks like, going by its pixels. */
+  kind: Kind;
 }
 
 const MOST_PIXELS = 8e6;
@@ -61,7 +65,8 @@ export async function readPicture(blob: Blob): Promise<Picture> {
   for (let i = 3; i < pixels.data.length && opaque; i += 4) opaque = pixels.data[i] === 255;
 
   const colors = sampleColors(pixels);
-  return { canvas, width, height, opaque, colors, palettes: suggestPalettes(colors) };
+  const palettes = suggestPalettes(colors);
+  return { canvas, width, height, opaque, colors, palettes, kind: guessKind(pixels) };
 }
 
 /** The color a picture's top edge mostly has, for a project cover that blends into it. */

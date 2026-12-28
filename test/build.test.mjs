@@ -3,10 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { inflateRawSync } from 'node:zlib';
+import sharp from 'sharp';
+import { openTracer, readPixels } from '../scripts/tracer.js';
 
 const project = dirname(dirname(fileURLToPath(import.meta.url)));
 const html = await readFile(`${project}/dist/index.html`, 'utf8');
+const tracer = await openTracer(html);
 
 test('the site is one self-contained page', () => {
   assert.match(html, /<title>[^<]*VectorRabbit<\/title>/);
@@ -25,7 +27,7 @@ test('the landing page is there before any script runs', () => {
 });
 
 test('search engines can read what it does without running it', () => {
-  assert.match(html, /<title>[^<]*PNG to SVG[^<]*<\/title>/);
+  assert.match(html, /<title>[^<]*image to SVG[^<]*<\/title>/);
   const body = html.slice(html.indexOf('<div id="app">'), html.indexOf('id="engine"'));
   assert.equal(body.match(/<h1\b/g).length, 1);
   assert.match(body, /<h3[^>]*>(?:<!--.*?-->)*Can I convert both PNG and JPG to SVG\?/);
@@ -78,31 +80,8 @@ for (let y = 12; y < 36; y++) {
   for (let x = 12; x < 36; x++) redSquare.set([220, 30, 30], (y * size + x) * 4);
 }
 
-async function trace({ palette, labels } = {}) {
-  const packed = Buffer.from(html.match(/id="engine">([^<]+)</)[1], 'base64');
-  const module = await WebAssembly.compile(inflateRawSync(packed));
-  const imports = {};
-  for (const { module: name, name: field } of WebAssembly.Module.imports(module)) {
-    (imports[name] ??= {})[field] = () => 0;
-  }
-  const engine = (await WebAssembly.instantiate(module, imports)).exports;
-  engine._initialize();
-
-  const put = (pointer, bytes) => {
-    new Uint8Array(engine.memory.buffer).set(bytes, pointer >>> 0);
-  };
-  put(engine.input_ptr(redSquare.length), redSquare);
-  if (palette) put(engine.palette_ptr(palette.length), palette.flat());
-  if (labels) put(engine.labels_ptr(labels.length / 4), labels);
-  const shapes = engine.run(size, size, 1, 1e6);
-  const read = (pointer, length) =>
-    new Uint8Array(engine.memory.buffer, pointer >>> 0, length).slice();
-  return {
-    shapes,
-    svg: new TextDecoder().decode(read(engine.svg_ptr(), engine.svg_len())),
-    labels: read(engine.labels(), engine.labels_len() * 4),
-  };
-}
+const square = { pixels: redSquare, width: size, height: size };
+const trace = ({ picture = square, ...settings } = {}) => tracer(picture, settings);
 const fills = (svg) => [...svg.matchAll(/<path fill="([^"]+)"/g)].map((match) => match[1]).sort();
 
 test('the tracer inside the page traces a picture', async () => {
@@ -142,4 +121,19 @@ test('saved labels give the same result as a full run', async () => {
   const full = await trace({ palette });
   const reused = await trace({ palette, labels: full.labels });
   assert.equal(reused.svg, full.svg);
+});
+
+test('saving as a JPG does not add shapes', async () => {
+  const drawing = sharp(`${project}/assets/art/toucan.svg`)
+    .flatten({ background: '#fff' })
+    .resize(640);
+  const clean = await trace({ picture: await readPixels(drawing.clone()) });
+  const jpg = await readPixels(sharp(await drawing.clone().jpeg({ quality: 80 }).toBuffer()));
+  const [artwork, photo] = [
+    await trace({ picture: jpg }),
+    await trace({ picture: jpg, photo: true }),
+  ];
+  assert.ok(artwork.shapes >= 25, `only ${artwork.shapes} shapes`);
+  assert.ok(artwork.shapes <= clean.shapes, `${artwork.shapes} shapes, not ${clean.shapes}`);
+  assert.ok(photo.shapes > artwork.shapes);
 });

@@ -7,7 +7,7 @@ interface Engine {
   input_ptr(bytes: number): number;
   palette_ptr(colors: number): number;
   labels_ptr(count: number): number;
-  run(width: number, height: number, detail: number, maxPixels: number): number;
+  run(width: number, height: number, detail: number, maxPixels: number, photo: boolean): number;
   svg_ptr(): number;
   svg_len(): number;
   labels(): number;
@@ -42,7 +42,7 @@ onmessage = async ({ data: job }: MessageEvent<TraceJob>) => {
     put(engine.input_ptr(job.pixels.length), job.pixels);
     if (job.palette) put(engine.palette_ptr(job.palette.length / 4), job.palette);
     if (job.labels) put(engine.labels_ptr(job.labels.length / 4), job.labels);
-    engine.run(job.width, job.height, job.detail, job.maxPixels);
+    engine.run(job.width, job.height, job.detail, job.maxPixels, job.photo);
 
     const svg = new TextDecoder().decode(take(engine.svg_ptr(), engine.svg_len()));
     const labels = job.labels ? null : take(engine.labels(), engine.labels_len() * 4);

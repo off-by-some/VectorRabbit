@@ -12,17 +12,18 @@
 
 import { fromHex, toLab } from './palette.js';
 
+const FINE = 100;
 const full = hex => hex.length === 4 ? '#' + [...hex.slice(1)].map(c => c + c).join('') : hex;
 const short = hex => hex[1] === hex[2] && hex[3] === hex[4] && hex[5] === hex[6] ? `#${hex[1]}${hex[3]}${hex[5]}` : hex;   // as the engine writes it
 
 /* ------------------------------------------------------------------ reading */
-// A doc holds what never changes: every curve once, in tenths, and the gradients.
+// A doc holds what never changes: every curve once, in hundredths, and the gradients.
 // A state holds the shapes and groups. States are never altered, only replaced, so undo keeps old ones.
 //   shape {loops, d, box, area, paint, alpha, group, parts}   loops: signed curve numbers from 1; minus runs backwards
 //   group {id, name, hidden, parent}         parent: the group it sits in, or null
 export function readDoc(svg) {
   const [, open, line] = svg.match(/^(<svg [^>]*>)[\s\S]*?stroke-width="([\d.]+)"/);
-  const doc = {open, line, byColor: svg.includes('\n<g>\n'), gradients: {}, colors: {}, stops: {}, curves: [], first: null};
+  const doc = {open, line, byColor: svg.includes('\n<g>\n'), gradients: {}, colors: {}, stops: {}, fades: {}, curves: [], first: null};   // fades: average opacity of the gradients that are see-through
   const known = new Map(), shapes = [];
   const curve = p => {                     // eight numbers -> signed number of that curve
     const [ax, ay, bx, by, cx, cy, ex, ey] = p, back = ax - ex || ay - ey || bx - cx || by - cy;
@@ -35,14 +36,14 @@ export function readDoc(svg) {
     const g = row.match(/^<linearGradient id="([^"]+)".*?stop-color="([^"]+)".*?stop-color="([^"]+)"/);
     if (g) {
       const [a, b] = [g[2], g[3]].map(c => fromHex(full(c))), url = `url(#${g[1]})`;
-      doc.gradients[url] = row; doc.stops[url] = [a, b].map(c => toLab(c)); doc.colors[url] = '#' + a.map((v, i) => Math.round((v + b[i]) / 2).toString(16).padStart(2, '0')).join(''); continue;
+      doc.gradients[url] = row; doc.stops[url] = [a, b].map(c => toLab(c)); const ends = row.split('<stop ').slice(1).map(s => +(s.match(/stop-opacity="([^"]+)"/)?.[1] ?? 1)); if (ends.some(o => o < 1)) doc.fades[url] = (ends[0] + ends[1]) / 2; doc.colors[url] = '#' + a.map((v, i) => Math.round((v + b[i]) / 2).toString(16).padStart(2, '0')).join(''); continue;
     }
     const p = row.match(/^<path fill="([^"]+)" d="([^"]*)"(?: fill-opacity="([^"]+)")?/); if (!p) continue;
     const loops = [];
     for (const part of p[2].split('M').slice(1)) {
       const loop = []; let x = 0, y = 0, x0 = 0, y0 = 0;
       for (const [, letter, text] of ('M' + part).matchAll(/([Mlc])([^Mlcz]*)/g)) {
-        const n = (text.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(v => Math.round(v * 10));
+        const n = (text.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(v => Math.round(v * FINE));
         if (letter === 'M') { [x, y] = [x0, y0] = n; continue; }
         const [ex, ey] = [x + n.at(-2), y + n.at(-1)];
         loop.push(curve(letter === 'l' ? [x, y, x, y, ex, ey, ex, ey] : [x, y, x + n[0], y + n[1], x + n[2], y + n[3], ex, ey])); [x, y] = [ex, ey];
@@ -63,16 +64,16 @@ function measured(doc, shape) {            // exact area under the curves, and a
     area += x0 * (6 * y1 + 3 * y2 + y3) + 3 * (x1 * (y2 + y3 - 2 * y0) - x2 * (y0 + y1 - 2 * y3)) - x3 * (y0 + 3 * y1 + 6 * y2);
     l = Math.min(l, x0, x1, x2); r = Math.max(r, x0, x1, x2); t = Math.min(t, y0, y1, y2); b = Math.max(b, y0, y1, y2);
   }
-  return {...shape, area: Math.abs(area) / 2000, box: [l / 10, t / 10, r / 10, b / 10]};
+  return {...shape, area: Math.abs(area) / (20 * FINE * FINE), box: [l, t, r, b].map(v => v / FINE)};
 }
 
 /* ------------------------------------------------------------------ writing */
-const num = (v, first) => { const s = (Math.abs(v) / 10).toString().replace(/^0\./, '.'); return v < 0 ? '-' + s : first ? s : ' ' + s; };
+const num = (v, first) => { const s = (Math.abs(v) / FINE).toString().replace(/^0\./, '.'); return v < 0 ? '-' + s : first ? s : ' ' + s; };
 const row = (letter, values) => letter + values.map((v, i) => num(v, !i)).join('');
-function step(doc, n) {                    // one curve as text, a line where it is straight to a tenth
+function step(doc, n) {                    // one curve as text, a line where it is as good as straight
   const [ax, ay, bx, by, cx, cy, ex, ey] = points(doc, n), dx = ex - ax, dy = ey - ay, long = Math.hypot(dx, dy);
   const off = long && Math.max(Math.abs(dx * (by - ay) - dy * (bx - ax)), Math.abs(dx * (cy - ay) - dy * (cx - ax))) / long;
-  if (long && off < 1) return row('l', [dx, dy]);
+  if (long && off < 2) return row('l', [dx, dy]);
   return long || bx !== ax || by !== ay ? row('c', [bx - ax, by - ay, cx - ax, cy - ay, dx, dy]) : '';
 }
 const outline = (doc, loops) => loops.map(loop => row('M', points(doc, loop[0]).slice(0, 2)) + loop.map(n => step(doc, n)).join('') + 'z').join('');
@@ -97,11 +98,12 @@ export function writeSvg(doc, state) {
   // Under the shapes, the lower of two neighbours also draws their shared edge, so no seam shows.
   const ahead = new Int32Array(doc.curves.length + 1).fill(-1), behind = ahead.slice(), under = [];
   order.forEach((s, i) => { for (const loop of s.loops) for (const n of loop) (n > 0 ? ahead : behind)[Math.abs(n)] = i; });
+  const solid = s => s.alpha === 1 && !doc.fades[s.paint];
   order.forEach((s, i) => {
-    if (s.alpha < 1) return;
+    if (!solid(s)) return;
     let d = '';
     for (const loop of s.loops) { let on = false; for (const n of loop) {
-      const other = n > 0 ? behind[n] : ahead[-n], want = other > i && order[other].alpha === 1;
+      const other = n > 0 ? behind[n] : ahead[-n], want = other > i && solid(order[other]);
       if (want) d += (on ? '' : row('M', points(doc, n).slice(0, 2))) + step(doc, n);
       on = want;
     } }
@@ -186,6 +188,7 @@ export const SAME = 2.3;                   // CIELAB distance the eye can just n
 const stopsOf = (doc, s) => doc.stops[s.paint] || [lab(colorOf(doc, s))];
 const apart = (p, q) => Math.max(...p.flatMap(a => q.map(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))));   // the widest gap between two paints
 const flat = stops => apart(stops, stops) <= SAME;
+const sheer = (doc, s) => doc.fades[s.paint] ? s.paint : s.alpha;     // what must match before two shapes merge: a fade is only like itself
 // Heaps of shapes that can merge; the first one gives the color.  seeds: [{shape, reach}], the colors that were picked as one.
 function heapsOf(doc, list, seeds, limit) {
   const heaps = [], cells = new Map(), bySeed = new Map(), picks = seeds.map(({shape, reach}) => ({shape, reach, color: lab(colorOf(doc, shape))}));
@@ -193,13 +196,13 @@ function heapsOf(doc, list, seeds, limit) {
   for (const s of [...list].sort((p, q) => q.area - p.area)) {
     const color = lab(colorOf(doc, s)), stops = stopsOf(doc, s), cell = cellOf(color);
     let pick = null, near = Infinity, heap = null;
-    for (const p of picks) { const d = apart([p.color], stops); if (p.shape.alpha === s.alpha && d <= Math.max(p.reach, SAME) && d < near) { near = d; pick = p; } }
+    for (const p of picks) { const d = apart([p.color], stops); if (sheer(doc, p.shape) === sheer(doc, s) && d <= Math.max(p.reach, SAME) && d < near) { near = d; pick = p; } }
     if (pick) heap = bySeed.get(pick);
     if (!heap) {
       let best = limit;
       for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++)
         for (const h of cells.get(`${cell[0] + i},${cell[1] + j},${cell[2] + k}`) || []) {
-          if (h[0].alpha !== s.alpha) continue;
+          if (sheer(doc, h[0]) !== sheer(doc, s)) continue;
           const d = h[0].paint === s.paint ? -1 : apart(h.stops, stops);      // the very same paint always merges
           if (d < best || (d === -1 && best !== -1)) { best = d; heap = h; }
         }
@@ -248,9 +251,10 @@ export function ungroup(doc, state, list) {   // one level: subgroups move out, 
 }
 export function recolor(doc, state, list, hex) {
   const chosen = new Set(list), paint = short(hex), marked = new Set();
+  const inked = s => ({...s, paint, alpha: doc.fades[s.paint] ? Math.round(s.alpha * doc.fades[s.paint] * 100) / 100 : s.alpha});   // a fade becomes one color, as see-through as it was on average
   let next = {...state, shapes: state.shapes.map(s => {
     if (!chosen.has(s)) return s;
-    const made = {...s, paint, parts: s.parts && s.parts.map(p => ({...p, paint}))}; marked.add(made); return made;
+    const made = {...inked(s), parts: s.parts && s.parts.map(inked)}; marked.add(made); return made;
   })};
   for (const id of new Set(list.map(s => s.group))) {
     if (id === null) continue;
@@ -261,7 +265,7 @@ export function recolor(doc, state, list, hex) {
 export function remove(state, list) {
   const gone = new Set(list); return {state: prune({...state, cut: true, shapes: state.shapes.filter(s => !gone.has(s))}), picked: []};
 }
-export const hasGradient = (doc, list) => list.some(s => !flat(stopsOf(doc, s)));
+export const hasGradient = (doc, list) => list.some(s => doc.fades[s.paint] || !flat(stopsOf(doc, s)));
 export const pieces = list => list.reduce((n, s) => n + (s.parts?.length || 1), 0);
 export const setHidden = (state, id, hidden) => ({...state, groups: state.groups.map(g => g.id === id ? {...g, hidden} : g)});
 export const rename = (state, id, name) => ({...state, groups: state.groups.map(g => g.id === id ? {...g, name} : g)});
