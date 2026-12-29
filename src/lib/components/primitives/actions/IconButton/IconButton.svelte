@@ -32,16 +32,25 @@
     onclick,
     ...rest
   }: Props = $props();
+
+  /** Once pressed, the tip has done its job, and would cover what the button has to say. */
+  let used = $state(false);
 </script>
 
 <button
   type="button"
-  class="icon-button icon-button--{variant} icon-button--tip-{tip}"
+  class={['icon-button', `icon-button--${variant}`, `icon-button--tip-${used ? 'none' : tip}`]}
   aria-label={label}
   aria-pressed={pressed}
   aria-disabled={disabled || undefined}
   data-tip={keys ? `${label}  ${keysText(keys)}` : label}
-  onclick={(event) => !disabled && onclick?.(event)}
+  onclick={(event) => {
+    if (disabled) return;
+    used = true;
+    onclick?.(event);
+  }}
+  onpointerleave={() => (used = false)}
+  onblur={() => (used = false)}
   {...rest}
 >
   <Icon name={icon} size={iconSize} />

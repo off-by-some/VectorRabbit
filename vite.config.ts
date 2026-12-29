@@ -40,6 +40,8 @@ export default defineConfig({
   test: {
     // Next to what they test.
     include: ['{src,scripts}/**/*.test.{ts,js}'],
+    // The count goes on the site, for a badge in README.md.
+    reporters: ['default', ['json', { outputFile: 'dist/tests.json' }]],
     // Some trace a whole picture, and CI is slower than a laptop.
     testTimeout: 60_000,
     hookTimeout: 60_000,

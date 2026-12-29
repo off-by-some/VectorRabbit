@@ -29,15 +29,24 @@
   }: Props = $props();
 
   let before = '';
-  let input: HTMLInputElement;
+  /** What is being typed. It stays as typed, even when `value` follows along with every key. */
+  let draft = $state<string | null>(null);
+  let input: HTMLInputElement | undefined;
+
+  // A new value from elsewhere replaces text that was left behind.
+  $effect.pre(() => {
+    void value;
+    if (input !== document.activeElement) draft = null;
+  });
 
   onMount(() => {
-    if (focused) input.focus();
+    if (focused) input?.focus();
   });
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
     if (event.key === 'Enter') event.currentTarget.blur();
     if (event.key === 'Escape') {
+      draft = before;
       event.currentTarget.value = before;
       oninput?.(before);
       event.currentTarget.blur();
@@ -55,14 +64,21 @@
   aria-label={label}
   aria-invalid={invalid || undefined}
   {placeholder}
-  {value}
+  value={draft ?? value}
   {onkeydown}
   onfocus={(event) => {
     before = event.currentTarget.value;
     event.currentTarget.select();
   }}
-  oninput={(event) => oninput?.(event.currentTarget.value)}
+  oninput={(event) => {
+    draft = event.currentTarget.value;
+    oninput?.(draft);
+  }}
   onchange={(event) => onchange?.(event.currentTarget.value)}
+  onfocusout={() => {
+    // Text that was turned down stays, to be corrected.
+    if (!invalid) draft = null;
+  }}
   {...rest}
 />
 

@@ -97,4 +97,9 @@ console.log(
   `  whole file    ${kb(html).toFixed(1).padStart(6)} KB gzipped, ${(html.length / 1000).toFixed(0)} KB on disk`,
 );
 console.log(`  design tokens ${kept} of ${total} shipped`);
+// For the badges in README.md. The tests add tests.json beside it.
+await writeFile(
+  join(dirname(outFile), 'size.json'),
+  JSON.stringify({ gzipped: `${Math.round(kb(html))} KB` }),
+);
 console.log(`  ${outFile}`);
