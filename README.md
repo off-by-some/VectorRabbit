@@ -5,7 +5,6 @@
 <p><img src="assets/docs/banner.svg" alt="VectorRabbit: a rabbit runs across a pixel meadow and turns it into smooth shapes" width="100%"></p>
 
 <p>
-<a href="https://github.com/off-by-some/VectorRabbit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/off-by-some/VectorRabbit/ci.yml?branch=main&label=build&color=3F8F83&labelColor=20282D" alt="Build status"></a>
 <a href="https://github.com/off-by-some/VectorRabbit/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Foff-by-some.github.io%2FVectorRabbit%2Ftests.json&query=%24.numPassedTests&label=tests&suffix=%20passed&color=55AFA0&labelColor=20282D" alt="Number of passing tests"></a>
 <a href="https://off-by-some.github.io/VectorRabbit/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Foff-by-some.github.io%2FVectorRabbit%2Fsize.json&query=%24.gzipped&label=bundle%20size&color=E9AF48&labelColor=20282D" alt="Bundle size, gzipped"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F0665A?labelColor=20282D" alt="MIT license"></a>
