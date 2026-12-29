@@ -45,8 +45,8 @@ void fit_fades(Size size, const Regions &regions, const std::vector<f32> &opacit
                      ? (sum.pixels * sum.product - sum.place * sum.opacity) / determinant
                      : 0;
     f64 at_start = sum.pixels ? (sum.opacity - change * sum.place) / sum.pixels : 1;
-    shading[i]->start.opacity = clamp(at_start, 0., 1.);
-    shading[i]->end.opacity = clamp(at_start + change, 0., 1.);
+    shading[i]->stops[0].opacity = clamp(at_start, 0., 1.);
+    shading[i]->stops[1].opacity = clamp(at_start + change, 0., 1.);
   }
 }
 
@@ -72,7 +72,7 @@ std::vector<f64> solve_opacity(Size size, const Mesh &mesh, const std::vector<f3
 
 void remove_backdrop(const Rgb &backdrop, std::vector<f64> &opacity, std::vector<Paint> &colors,
                      Shading &shading) {
-  // A faint end of a gradient hardly shows its color, so it leans on the other end this much.
+  // A faint end of a gradient hardly shows its color, so it leans on the others this much.
   constexpr f64 LEAN = .02;
   for (std::size_t i = 0; i < colors.size(); i++) {
     const f64 visible = std::max(opacity[i], UNSEEN);
@@ -82,20 +82,22 @@ void remove_backdrop(const Rgb &backdrop, std::vector<f64> &opacity, std::vector
     }
     if (!shading[i]) continue;
 
-    GradientStop &start = shading[i]->start, &end = shading[i]->end;
+    std::vector<GradientStop> &stops = shading[i]->stops;
+    auto visible_part = [&](const GradientStop &stop, int c) {
+      return stop.color[c] - (1 - stop.opacity) * backdrop[c];
+    };
     for (int c = 0; c < CHANNELS; c++) {
-      f64 a = start.color[c] - (1 - start.opacity) * backdrop[c];
-      f64 b = end.color[c] - (1 - end.opacity) * backdrop[c];
-      f64 both = (a * start.opacity + b * end.opacity) /
-                 std::max(start.opacity * start.opacity + end.opacity * end.opacity, 1e-6);
-      auto level = [&](f64 own, f64 own_opacity) {
-        return clamp(static_cast<int>(std::lround((own + LEAN * both) / (own_opacity + LEAN))), 0,
-                     255);
-      };
-      start.color[c] = level(a, start.opacity);
-      end.color[c] = level(b, end.opacity);
+      f64 sum = 0, weight = 0;
+      for (const GradientStop &stop : stops) {
+        sum += visible_part(stop, c) * stop.opacity;
+        weight += stop.opacity * stop.opacity;
+      }
+      const f64 all = sum / std::max(weight, 1e-6);
+      for (GradientStop &stop : stops) {
+        f64 level = (visible_part(stop, c) + LEAN * all) / (stop.opacity + LEAN);
+        stop.color[c] = clamp(static_cast<int>(std::lround(level)), 0, 255);
+      }
     }
-    start.opacity = to_hundredths(start.opacity);
-    end.opacity = to_hundredths(end.opacity);
+    for (GradientStop &stop : stops) stop.opacity = to_hundredths(stop.opacity);
   }
 }

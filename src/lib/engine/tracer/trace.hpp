@@ -8,7 +8,8 @@
 //                  drawing of the map looks like the picture
 //   outlines       fits curves, measures them against the original pixels, and simplifies where
 //                  those agree
-//   fills          gradients, and taking the backdrop out of see-through colors
+//   fills          joins the bands of smooth shading into gradients, and takes the backdrop out
+//                  of see-through colors
 //   rendering      the drawing that borders and outlines are measured with
 //   svg            writes it all down
 #pragma once

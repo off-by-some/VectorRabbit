@@ -5,6 +5,7 @@
 
 #include <vector>
 
+#include "fills/fills.hpp"
 #include "geometry.hpp"
 #include "rendering/rendering.hpp"
 #include "segmentation/segmentation.hpp"
@@ -33,4 +34,4 @@ BorderMap map_borders(Size size, const Regions &regions);
 
 // Moves the points of the map, and finds the colors and the blur that go with them. Borders stay
 // smooth, and close to where the pixels put them.
-void relax_borders(BorderMap &map, Rendering &rendering);
+void relax_borders(BorderMap &map, Rendering &rendering, const Slants &slants);

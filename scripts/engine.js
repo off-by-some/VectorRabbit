@@ -15,6 +15,8 @@ const clang = [
   '-Itracer',
   // -O2 writes the same SVG as -O3, just as fast, in less code.
   '-O2',
+  // Without this, loops come out larger but no faster.
+  '-fno-unroll-loops',
   '-flto',
   '-msimd128',
   '-ffast-math',

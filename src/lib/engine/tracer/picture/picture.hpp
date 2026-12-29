@@ -28,6 +28,9 @@ using Rgb = Color<Srgb, f32>;
 using Lab = Color<Cielab, f32>;
 using Paint = Color<Srgb, f64>;  // the color of a region, while it is being solved for
 
+// The CIELAB difference the eye can just notice, as in ../../../editing/edit.js.
+constexpr f64 JUST_NOTICEABLE = 2.3;
+
 // How far noise is believed to move a color, in sRGB levels.
 constexpr f64 COLOR_NOISE = 8;
 

@@ -29,8 +29,19 @@ f64 dot(const Points &a, const Points &b) {
   return sum;
 }
 
+// Whether two gradients differ the other way around at this place than they do on the whole. There
+// the pixels would push the border away from where it belongs.
+bool is_reversed(Sides sides, const Paint &step, Point at, const Slants &slants) {
+  f64 agreement = 0;
+  for (int c = 0; c < CHANNELS; c++) {
+    agreement += step[c] * (step[c] + slants[sides.left].at(at, c) - slants[sides.right].at(at, c));
+  }
+  return agreement < 0;
+}
+
 // The cost of borders through these points, and in `slope` how it changes when each point moves.
-f64 measure_cost(const BorderMap &map, Rendering &rendering, const Points &points, Points &slope) {
+f64 measure_cost(const BorderMap &map, Rendering &rendering, const Slants &slants,
+                 const Points &points, Points &slope) {
   const std::vector<Edge> &edges = map.mesh.edges;
   f64 cost = 0.5 * rendering.compare(points, edges) / (COLOR_NOISE * COLOR_NOISE);
   rendering.trace_error_back();
@@ -45,6 +56,7 @@ f64 measure_cost(const BorderMap &map, Rendering &rendering, const Points &point
     for (int c = 0; c < CHANNELS; c++) {
       step[c] = rendering.colors[edge.sides.left][c] - rendering.colors[edge.sides.right][c];
     }
+    if (!slants.empty() && is_reversed(edge.sides, step, (a + b) * .5, slants)) continue;
     f64 at_start = 0, at_end = 0;
     each_crossing(a, b, [&](Crossing at) {
       if (!size.contains(at.column, at.row)) return;
@@ -115,7 +127,7 @@ f64 usual_movement(const Points &direction, std::vector<f32> &scratch) {
 }  // namespace
 
 // Conjugate gradients (Polak-Ribiere), with steps found by the secant method.
-void relax_borders(BorderMap &map, Rendering &rendering) {
+void relax_borders(BorderMap &map, Rendering &rendering, const Slants &slants) {
   Points &points = map.mesh.points;
   const Points start = points;
   const std::size_t count = points.size();
@@ -123,6 +135,13 @@ void relax_borders(BorderMap &map, Rendering &rendering) {
   Points direction(count), trial(count);
   std::vector<f32> scratch;
   scratch.reserve(2 * count);
+
+  // Shading comes out of the picture along the borders, and once more when those are nearly right.
+  std::vector<Rgb> picture;
+  if (!slants.empty()) {
+    picture = rendering.wanted;
+    remove_shading(picture, map.mesh, slants, rendering);
+  }
 
   rendering.compare(map.mesh);
   for (int i = 0; i < 4; i++) rendering.improve_and_compare(map.mesh);
@@ -138,7 +157,7 @@ void relax_borders(BorderMap &map, Rendering &rendering) {
   f64 cost, steepness;
   auto restart = [&] {
     mobility = measure_mobility(map, rendering.colors);
-    cost = measure_cost(map, rendering, points, slope);
+    cost = measure_cost(map, rendering, slants, points, slope);
     apply_mobility(downhill, slope);
     go_downhill();
     steepness = dot(slope, downhill);
@@ -166,7 +185,7 @@ void relax_borders(BorderMap &map, Rendering &rendering) {
         trial[i] = {moved(start[i].x, points[i].x, direction[i].x),
                     moved(start[i].y, points[i].y, direction[i].y)};
       }
-      trial_cost = measure_cost(map, rendering, trial, next_slope);
+      trial_cost = measure_cost(map, rendering, slants, trial, next_slope);
       f64 descent_there = dot(next_slope, direction);
       better_step =
           descent_there > descent ? step * descent / (descent - descent_there) : 2 * step;
@@ -188,6 +207,7 @@ void relax_borders(BorderMap &map, Rendering &rendering) {
 
     if (round % IMPROVE_COLORS_EVERY == 0) {
       rendering.improve_colors(map.mesh);
+      if (!slants.empty()) remove_shading(picture, map.mesh, slants, rendering);
       if (round % ESTIMATE_BLUR_EVERY == 0) {
         rendering.estimate_blur(map.mesh, BlurSearch::Nearby);
       }
@@ -202,4 +222,5 @@ void relax_borders(BorderMap &map, Rendering &rendering) {
     steepness = dot(slope, downhill);
     for (std::size_t i = 0; i < count; i++) direction[i] = direction[i] * keep - downhill[i];
   }
+  if (!slants.empty()) rendering.wanted = std::move(picture);
 }

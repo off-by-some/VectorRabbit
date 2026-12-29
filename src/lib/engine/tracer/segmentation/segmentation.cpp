@@ -11,8 +11,6 @@ namespace {
 
 // What a pixel of border costs at normal detail, in squared color difference.
 constexpr f64 BORDER_PRICE = 37;
-// The CIELAB difference the eye can just notice at normal detail, as in ../../../editing/edit.js.
-constexpr f64 JUST_NOTICEABLE = 2.3;
 // With a palette, regions fainter than this are left out rather than given an ink.
 constexpr f64 TOO_FAINT_FOR_INK = .1;
 
@@ -89,6 +87,20 @@ Segmentation segment(const Layers &layers, Size size, const std::vector<Ink> &in
   found.loudness = std::move(noise.loudness);
   found.noise_share = noise.share;
   return found;
+}
+
+void join_regions(Segmentation &segmentation, const std::vector<i32> &together,
+                  const Layers &layers, Size size) {
+  Regions &regions = segmentation.regions;
+  const std::vector<i32> before = regions.label;
+  for (i32 &label : regions.label) label = together[label];
+  separate_shapes(size, regions);
+  const Mask hidden_before = std::exchange(segmentation.hidden, Mask(regions.count));
+  for (std::size_t p = 0; p < before.size(); p++) {
+    segmentation.hidden[regions.label[p]] = hidden_before[before[p]];
+  }
+  segmentation.colors = to_paint(region_means(regions, layers.image).color);
+  if (!layers.opacity.empty()) segmentation.opacity = region_opacity(regions, layers.opacity);
 }
 
 std::vector<Paint> mean_colors(const Regions &regions, Size size, const std::vector<Rgb> &picture,

@@ -50,6 +50,11 @@ struct Segmentation {
 Segmentation segment(const Layers &layers, Size size, const std::vector<Ink> &inks,
                      std::vector<i32> labels, const SegmentationOptions &options);
 
+// Makes one region of neighbors that have the same number in `together`, which is one of their own.
+// Where they do not touch, they stay apart. All regions get new numbers.
+void join_regions(Segmentation &segmentation, const std::vector<i32> &together,
+                  const Layers &layers, Size size);
+
 // The mean color of every region in a picture of another size than the regions were found in.
 std::vector<Paint> mean_colors(const Regions &regions, Size size, const std::vector<Rgb> &picture,
                                Size picture_size);

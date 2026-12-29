@@ -57,6 +57,9 @@ export function group(
 export function ungroup(doc: Doc, state: EditState, list: Shape[]): Change;
 export function recolor(doc: Doc, state: EditState, list: Shape[], hex: string): Change;
 export function remove(state: EditState, list: Shape[]): Change;
+export function stopsIn(
+  row: string,
+): { at: number; color: [number, number, number]; opacity: number }[];
 export function hasGradient(doc: Doc, list: Shape[]): boolean;
 export function pieces(list: Shape[]): number;
 export function setHidden(state: EditState, id: number, hidden: boolean): EditState;

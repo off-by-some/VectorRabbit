@@ -70,19 +70,26 @@ Traced trace(Request request) {
   Segmentation segmentation = segment(work, work_size, inks, std::move(request.labels),
                                       {zoom, request.detail, request.kind});
   const Regions &regions = segmentation.regions;
+  const Size size = zoom < 1 ? work_size : request.size;
+  Shading blended = inks.empty() ? blend_bands(segmentation, work, work_size,
+                                               zoom < 1 ? work : original, size)
+                                 : Shading(regions.count);
 
   report(Stage::DrawingCurves, 0);
   BorderMap map = map_borders(work_size, regions);
   Rendering draft(work_size, segmentation.colors, std::move(work.image), 0);
-  relax_borders(map, draft);
+  relax_borders(map, draft, to_slants(blended, segmentation.colors));
+  shift_gradients(blended, segmentation.colors, draft.colors);
   report(Stage::CheckingEdges, 0);
   Shading shading = inks.empty() ? fit_shading(work_size, regions, draft.wanted,
                                                segmentation.loudness, draft.colors)
                                  : Shading(regions.count);
   if (see_through) fit_fades(work_size, regions, work.opacity, shading);
+  for (std::size_t i = 0; i < blended.size(); i++) {
+    if (blended[i]) shading[i] = std::move(blended[i]);
+  }
 
   // From here on, everything is in pixels of the picture itself, unless that was too large.
-  const Size size = zoom < 1 ? work_size : request.size;
   std::vector<Rgb> picture = std::move(zoom < 1 ? draft.wanted : original.image);
   const std::vector<f32> picture_opacity = std::move(zoom < 1 ? work.opacity : original.opacity);
   const Scale scale{static_cast<f64>(size.width) / work_size.width,
@@ -91,6 +98,7 @@ Traced trace(Request request) {
     if (!gradient) continue;
     gradient->from = scale(gradient->from);
     gradient->to = scale(gradient->to);
+    gradient->width *= (scale.x + scale.y) / 2;
   }
   const std::vector<Paint> draft_colors = std::move(draft.colors);
   std::vector<Paint> picture_colors = mean_colors(regions, work_size, picture, size);

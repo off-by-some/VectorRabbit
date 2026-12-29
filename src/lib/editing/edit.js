@@ -33,10 +33,11 @@ export function readDoc(svg) {
     return back > 0 ? -n : n;
   };
   for (const row of svg.split('\n')) {
-    const g = row.match(/^<linearGradient id="([^"]+)".*?stop-color="([^"]+)".*?stop-color="([^"]+)"/);
+    const g = row.match(/^<(?:linear|radial)Gradient id="([^"]+)"/);
     if (g) {
-      const [a, b] = [g[2], g[3]].map(c => fromHex(full(c))), url = `url(#${g[1]})`;
-      doc.gradients[url] = row; doc.stops[url] = [a, b].map(c => toLab(c)); const ends = row.split('<stop ').slice(1).map(s => +(s.match(/stop-opacity="([^"]+)"/)?.[1] ?? 1)); if (ends.some(o => o < 1)) doc.fades[url] = (ends[0] + ends[1]) / 2; doc.colors[url] = '#' + a.map((v, i) => Math.round((v + b[i]) / 2).toString(16).padStart(2, '0')).join(''); continue;
+      const url = `url(#${g[1]})`, stops = stopsIn(row), [r, green, b, o] = averageOf(stops);
+      doc.gradients[url] = row; doc.stops[url] = stops.map(({color}) => toLab(color)); if (stops.some(s => s.opacity < 1)) doc.fades[url] = o;
+      doc.colors[url] = '#' + [r, green, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); continue;
     }
     const p = row.match(/^<path fill="([^"]+)" d="([^"]*)"(?: fill-opacity="([^"]+)")?/); if (!p) continue;
     const loops = [];
@@ -55,6 +56,15 @@ export function readDoc(svg) {
   }
   doc.first = {shapes, groups: [], cut: false};
   return doc;
+}
+// The stops of a written gradient, in order: where each one sits from 0 to 1, its color and its opacity.
+export function stopsIn(row) {
+  const read = (stop, name, or) => stop.match(new RegExp(` ${name}="([^"]+)"`))?.[1] ?? or;
+  return row.split('<stop').slice(1).map(s => ({at: +read(s, 'offset', 0), color: fromHex(full(read(s, 'stop-color', '#000'))), opacity: +read(s, 'stop-opacity', 1)}));
+}
+function averageOf(stops) {                // red, green, blue and opacity over the whole stretch
+  const all = stops.map(({color, opacity}) => [...color, opacity]), at = [0, ...stops.map(s => s.at), 1], v = [all[0], ...all, all.at(-1)];
+  return v[0].map((_, c) => { let sum = 0; for (let i = 1; i < v.length; i++) sum += (at[i] - at[i - 1]) * (v[i][c] + v[i - 1][c]) / 2; return sum; });
 }
 const points = (doc, n) => { const c = doc.curves[Math.abs(n) - 1]; return n > 0 ? c : [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]]; };
 function measured(doc, shape) {            // exact area under the curves, and a box around their handles

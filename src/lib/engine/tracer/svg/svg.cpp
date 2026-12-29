@@ -92,21 +92,39 @@ std::string to_hex(const Color<Srgb, T> &color) {
 }
 
 std::string write_gradient(std::size_t id, const Gradient &gradient) {
-  auto opacity = [](const GradientStop &stop) {
-    return stop.opacity < 1 ? format(" stop-opacity=\"%.3g\"", stop.opacity) : std::string();
-  };
-  return format("<linearGradient id=\"g%zu\" x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" "
-                "gradientUnits=\"userSpaceOnUse\">",
-                id, gradient.from.x, gradient.from.y, gradient.to.x, gradient.to.y) +
-         "<stop stop-color=\"" + to_hex(gradient.start.color) + "\"" + opacity(gradient.start) +
-         "/><stop offset=\"1\" stop-color=\"" + to_hex(gradient.end.color) + "\"" +
-         opacity(gradient.end) + "/></linearGradient>\n";
+  const auto [x1, y1] = gradient.from;
+  const auto [x2, y2] = gradient.to;
+  const bool is_line = gradient.kind == Gradient::Kind::Line;
+  const char *element = is_line ? "linearGradient" : "radialGradient";
+  std::string where;
+  if (is_line) {
+    where = format("x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\"", x1, y1, x2, y2);
+  } else if (const f64 radius = length(gradient.to - gradient.from);
+             std::fabs(radius - gradient.width) < .01) {
+    where = format("cx=\"%.2f\" cy=\"%.2f\" r=\"%.2f\"", x1, y1, radius);
+  } else {  // a circle of one pixel, stretched
+    const Point rim = gradient.to - gradient.from, side = across(unit(rim)) * gradient.width;
+    where = format("cx=\"0\" cy=\"0\" r=\"1\" "
+                   "gradientTransform=\"matrix(%.2f %.2f %.2f %.2f %.2f %.2f)\"",
+                   rim.x, rim.y, side.x, side.y, x1, y1);
+  }
+  std::string stops;
+  for (const GradientStop &stop : gradient.stops) {
+    stops += "<stop";
+    if (stop.at > 0) stops += format(" offset=\"%.4g\"", stop.at);
+    stops += " stop-color=\"" + to_hex(stop.color) + "\"";
+    if (stop.opacity < 1) stops += format(" stop-opacity=\"%.3g\"", stop.opacity);
+    stops += "/>";
+  }
+  return format("<%s id=\"g%zu\" ", element, id) + where + " gradientUnits=\"userSpaceOnUse\">" +
+         stops + "</" + element + ">\n";
 }
 
 bool is_solid(const Shape &shape) {
   if (shape.hidden || shape.opacity != 1) return false;
-  return !shape.gradient ||
-         (shape.gradient->start.opacity == 1 && shape.gradient->end.opacity == 1);
+  if (!shape.gradient) return true;
+  const std::vector<GradientStop> &stops = shape.gradient->stops;
+  return std::all_of(stops.begin(), stops.end(), [](auto &stop) { return stop.opacity == 1; });
 }
 
 // The shapes that show, in the order they are written.

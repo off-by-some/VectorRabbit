@@ -155,28 +155,8 @@ class Polisher {
     return drawing;
   }
 
-  // Takes the shading out of the picture to compare with, so that regions have one color each.
   void remove_shading(const Drawing &drawing) {
-    std::vector<Rgb> &wanted = rendering_.wanted;
-    wanted = picture_;
-    if (slants_.empty()) return;
-    const Size size = rendering_.size();
-    auto subtract = [&](Paint Slant::*part, auto factor) {
-      std::vector<Paint> parts;
-      parts.reserve(slants_.size());
-      for (const Slant &slant : slants_) parts.push_back(slant.*part);
-      rendering_.paint(drawing.mesh.points, drawing.mesh.edges, parts);
-      for (int y = 0; y < size.height; y++) {
-        for (int x = 0; x < size.width; x++) {
-          std::size_t p = size.at(x, y);
-          f32 by = factor(x, y);
-          for (int c = 0; c < CHANNELS; c++) wanted[p][c] -= rendering_.drawn()[p][c] * by;
-        }
-      }
-    };
-    subtract(&Slant::offset, [](int, int) { return 1.f; });
-    subtract(&Slant::per_x, [](int x, int) { return x + .5f; });
-    subtract(&Slant::per_y, [](int, int y) { return y + .5f; });
+    ::remove_shading(picture_, drawing.mesh, slants_, rendering_);
   }
 
   // Per outline, how uneven the picture is just beside it, clear of every edge. In a gradient or a

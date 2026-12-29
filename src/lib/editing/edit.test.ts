@@ -4,6 +4,7 @@ import {
   chainOf,
   colorOf,
   group,
+  hasGradient,
   inside,
   members,
   pieces,
@@ -14,6 +15,7 @@ import {
   sameColor,
   setHidden,
   shown,
+  stopsIn,
   ungroup,
   withGroups,
   writeSvg,
@@ -425,5 +427,38 @@ describe('a color that fades out', () => {
     const [recolored] = recolor(doc, doc.first, [faded], '#123456').picked;
 
     expect(recolored).toMatchObject({ paint: '#123456', alpha: 0.6 });
+  });
+});
+
+describe('a round gradient of many colors', () => {
+  const ROUND =
+    '<radialGradient id="g0" cx="0" cy="0" r="1" gradientTransform="matrix(9 0 0 5 10 10)" gradientUnits="userSpaceOnUse">' +
+    '<stop offset="0.5" stop-color="#f00"/><stop offset="0.75" stop-color="#0f0"/><stop offset="1" stop-color="#00f"/></radialGradient>\n';
+  let doc: Doc;
+  let shape: Shape;
+  beforeEach(() => {
+    doc = readDoc(
+      TILES.replace('<defs>\n', `<defs>\n${ROUND}`).replace('fill="#e00"', 'fill="url(#g0)"'),
+    );
+    shape = doc.first.shapes.find(({ paint }) => paint === 'url(#g0)')!;
+  });
+
+  it('has all of its stops', () => {
+    expect(stopsIn(ROUND).map(({ at }) => at)).toEqual([0.5, 0.75, 1]);
+    expect(hasGradient(doc, [shape])).toBe(true);
+  });
+
+  it('goes by its average color, not only that of its ends', () => {
+    expect(colorOf(doc, shape)).toBe('#9f4020');
+  });
+
+  it('is written as it was read', () => {
+    expect(writeSvg(doc, doc.first)).toContain(ROUND);
+  });
+
+  it('is gone once the shape has another color', () => {
+    const { state } = recolor(doc, doc.first, [shape], '#123456');
+
+    expect(writeSvg(doc, state)).not.toContain('radialGradient');
   });
 });
