@@ -160,11 +160,11 @@ To build a standalone copy, run `npm run build`. You'll find it at `dist/index.h
 
 Other development commands:
 
-| Command             | Description                                    |
-| ------------------- | ---------------------------------------------- |
-| `npm test`          | Builds the page and runs the test suite        |
-| `npm run verify`    | Checks types, linting and formatting           |
-| `npm run fix`       | Fixes linting and formatting where possible    |
+| Command             | Description                                      |
+| ------------------- | ------------------------------------------------ |
+| `npm test`          | Builds the page and runs the test suite          |
+| `npm run verify`    | Checks types, linting and formatting             |
+| `npm run fix`       | Fixes linting and formatting where possible      |
 | `npm run storybook` | Serves the component library at `localhost:6006` |
 
 The tracing engine lives in [`src/lib/engine/tracer`](src/lib/engine/tracer). The [`trace.hpp`](src/lib/engine/tracer/trace.hpp) header provides an overview of its modules.
