@@ -98,6 +98,10 @@
     min-block-size: 0;
     box-shadow: 0 0 0 1px var(--token-theme-color-border-default);
 
+    &:has(> :global(.panel--line)) {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
     @include environments.when(wide) {
       grid-template:
         'stage panel' minmax(0, 1fr)

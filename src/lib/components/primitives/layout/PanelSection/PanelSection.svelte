@@ -1,21 +1,24 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import Header from '$lib/components/primitives/typography/Header';
 
   type Props = {
     title: string;
     /** Beside the title. Its room is always kept, so the title never moves. */
     control?: Snippet;
+    /** Makes the title something to hold, for a panel that can be swiped away. */
+    grip?: Attachment<HTMLElement>;
     /** Quiet text under the controls. */
     note?: string;
     children?: Snippet;
   };
 
-  let { title, control, note, children }: Props = $props();
+  let { title, control, grip, note, children }: Props = $props();
 </script>
 
 <section class="panel-section" aria-label={title}>
-  <div class="panel-section__title">
+  <div class={['panel-section__title', grip && 'panel-section__title--grip']} {@attach grip}>
     <Header>{title}</Header>
     {@render control?.()}
   </div>
@@ -42,6 +45,10 @@
     align-items: center;
     justify-content: space-between;
     min-block-size: var(--token-component-control-size);
+  }
+
+  .panel-section__title--grip {
+    touch-action: none;
   }
 
   p {

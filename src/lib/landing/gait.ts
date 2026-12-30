@@ -49,6 +49,39 @@ export function stride(at: number, bounce = 0): Pose {
   return pose(from, to, part, up * bounce * arc);
 }
 
+// What he does once he stands still, as [seconds, amount]: his ears swing on past him and back,
+// and then he blinks twice.
+const SWAY: [number, number][] = [
+  [0, 0],
+  [0.19, 1],
+  [0.33, -0.46],
+  [0.47, 0.17],
+  [0.61, 0],
+];
+const BLINK: [number, number][] = [
+  [1.1, 0],
+  [1.17, 1],
+  [1.25, 0],
+  [1.37, 0],
+  [1.44, 1],
+  [1.52, 0],
+];
+/** How long that takes. */
+export const SETTLED = 1.52;
+
+function follow(keys: [number, number][], time: number) {
+  const next = keys.findIndex(([when]) => when > time);
+  if (next < 1) return 0;
+  const [[start, from], [end, to]] = [keys[next - 1], keys[next]];
+  return from + (to - from) * ease((time - start) / (end - start));
+}
+export const swayAt = (time: number) => follow(SWAY, time);
+export const blinkAt = (time: number) => follow(BLINK, time);
+
+/** Where his ears begin. They bend from there, and most of all at the tips. */
+const EARS = { root: 190, tip: 23, reach: 69 };
+const EYE = 2;
+
 const count = PARTS.map((poses) => poses[0].length);
 function outline(points: Pose, from: number, to: number) {
   let d = '';
@@ -65,3 +98,18 @@ function outline(points: Pose, from: number, to: number) {
 /** Path data for the two colors he is drawn in. */
 export const furOf = (points: Pose) => outline(points, 0, 1);
 export const trimOf = (points: Pose) => outline(points, 1, PARTS.length);
+
+const eye = count.slice(0, EYE).reduce((sum, length) => sum + length, 0);
+const eyeHeights = STANDING.subarray(eye, eye + count[EYE]).filter((_, i) => i % 2);
+const lid = (Math.min(...eyeHeights) + Math.max(...eyeHeights)) / 2;
+const bend = STANDING.map((_, i) => {
+  const height = i % 2 ? 0 : Math.max(0, EARS.root - STANDING[i + 1]);
+  return EARS.reach * (height / (EARS.root - EARS.tip)) ** 2;
+});
+
+/** A pose with his ears swung forward by `sway`, and his eye shut by `blink`. */
+export function fidget(points: Pose, sway: number, blink: number): Pose {
+  const next = points.map((value, i) => value + bend[i] * sway);
+  for (let i = eye + 1; i < eye + count[EYE]; i += 2) next[i] += (lid - next[i]) * 0.9 * blink;
+  return next;
+}

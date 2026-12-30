@@ -2,6 +2,7 @@ import {
   canGroup,
   chainOf,
   colorOf,
+  gradientOf,
   group,
   hasGradient,
   inside,
@@ -24,6 +25,8 @@ import {
   type Seed,
   type Shape,
 } from '$lib/editing/edit.js';
+import { refitted, withColor, writeGradient, type Gradient } from '$lib/editing/gradient';
+import { lookOf, shownGradients, solidsIn, wearing, type Ink } from '$lib/editing/inks';
 import { plural } from '$lib/utils/format';
 
 export type Tool = 'shape' | 'color' | 'hand';
@@ -31,6 +34,8 @@ export type Box = [number, number, number, number];
 
 /** How a click changes what is already selected. */
 export type Pick = 'replace' | 'toggle' | 'remove';
+
+type Painted = Parameters<typeof gradientOf>[1];
 
 interface Moment {
   state: EditState;
@@ -76,8 +81,9 @@ export class Editor {
   reach = $state(3);
   /** What a click would select right now. */
   offered = $state.raw<Shape[]>([]);
-  /** A color shown on the selection but not applied yet. */
-  tint = $state<string | null>(null);
+  /** A paint shown on the selection but not applied yet: a hex color, or a gradient's text. */
+  trial = $state<string | null>(null);
+  #stop = $state(0);
   /** Colors mixed by hand, kept in the popover. */
   added = $state.raw<string[]>([]);
   note = $state('');
@@ -96,22 +102,55 @@ export class Editor {
   readonly canRedo = $derived(this.#future.length > 0);
   readonly canGroup = $derived(canGroup(this.state, this.list));
   readonly canUngroup = $derived(this.list.some((shape) => shape.group !== null));
-  /** The selection's colors, the largest first. */
-  readonly colors = $derived.by(() => {
+  /** The selection's paints, the largest first. */
+  readonly paints = $derived.by(() => {
     const area = new Map<string, number>();
-    for (const shape of this.list) {
-      const hex = this.colorOf(shape);
-      area.set(hex, (area.get(hex) ?? 0) + shape.area);
-    }
-    return [...area].sort((a, b) => b[1] - a[1]).map(([hex]) => hex);
+    for (const { paint, area: size } of this.list) area.set(paint, (area.get(paint) ?? 0) + size);
+    return [...area].sort((a, b) => b[1] - a[1]).map(([paint]) => paint);
+  });
+  readonly mixed = $derived(this.paints.length > 1 && !this.trial);
+  /** The gradient that everything selected shares. Its tools show only while there is one. */
+  readonly gradient = $derived.by(() => {
+    const paint = this.trial ?? (this.paints.length === 1 ? this.paints[0] : null);
+    return paint ? gradientOf(this.doc, { paint }) : null;
+  });
+  /** Which color of the gradient the color controls change. */
+  readonly stop = $derived(Math.min(this.#stop, (this.gradient?.stops.length ?? 1) - 1));
+  /** The one color on show: of the selection, or of its gradient. */
+  readonly color = $derived.by(() => {
+    if (this.gradient) return this.gradient.stops[this.stop].color;
+    const paint = this.trial ?? this.paints[0];
+    return paint ? this.colorOf({ paint }) : '#808080';
+  });
+
+  readonly #solids: string[];
+  /** The squares: the picture's solid colors, its gradients, and what was mixed by hand. */
+  readonly inks = $derived.by<Ink[]>(() => {
+    const solid = (paint: string): Ink => ({ paint, gradient: null });
+    return [
+      ...this.#solids.map(solid),
+      ...shownGradients(this.doc, this.visible, this.#solids.length, this.#held),
+      ...this.added.filter((hex) => !this.#solids.includes(hex)).map(solid),
+    ];
+  });
+  readonly ink = $derived.by(() => {
+    if (this.paints.length !== 1) return -1;
+    const look = this.#held && lookOf(this.#held);
+    const hex = this.colorOf({ paint: this.paints[0] });
+    return this.inks.findIndex(({ paint, gradient }) =>
+      gradient ? lookOf(gradient) === look : !look && paint === hex,
+    );
   });
 
   constructor(
     svg: string,
     saved: { state: EditState; added: string[] } | null,
+    /** The colors it was traced with, if they were chosen. */
+    palette: string[] | null,
     onedit: () => void,
   ) {
     this.doc = readDoc(svg);
+    this.#solids = palette ?? solidsIn(this.doc);
     this.state = saved?.state ?? this.doc.first;
     this.added = saved?.added ?? [];
     this.#onedit = onedit;
@@ -120,8 +159,12 @@ export class Editor {
   get svg() {
     return writeSvg(this.doc, this.state);
   }
-  colorOf(shape: Shape) {
-    return colorOf(this.doc, shape);
+  colorOf = (shape: Painted) => colorOf(this.doc, shape);
+  /** What to fill a shape with: a hex color, or its gradient. */
+  paintOf = (shape: Painted) => gradientOf(this.doc, shape) ?? this.colorOf(shape);
+  /** The selection's gradient as it is, whatever is being tried on. */
+  get #held() {
+    return this.paints.length === 1 ? gradientOf(this.doc, { paint: this.paints[0] }) : null;
   }
   membersOf(id: number) {
     return members(this.state, id);
@@ -162,7 +205,8 @@ export class Editor {
     this.#seeds = seeds;
     this.#entered = entered;
     this.offered = [];
-    this.tint = null;
+    this.trial = null;
+    this.#stop = 0;
     this.note = '';
   }
 
@@ -271,7 +315,7 @@ export class Editor {
     this.state = state;
     this.picked = new Set(picked);
     this.offered = [];
-    this.tint = null;
+    this.trial = null;
     this.#onedit();
   }
   #travel(from: Moment[], what: string): [Moment[], Moment] | undefined {
@@ -285,7 +329,7 @@ export class Editor {
     this.#entered = next.entered;
     this.#running = '';
     this.offered = [];
-    this.tint = null;
+    this.trial = null;
     this.note = `${what}: ${next.what.toLowerCase()}`;
     if (edited) this.#onedit();
     return [from.slice(0, -1), now];
@@ -310,6 +354,7 @@ export class Editor {
     if (!this.canGroup) return;
     const made = group(this.doc, this.state, list, this.#seeds);
     const after = made.picked.length;
+    const gradients = made.picked.filter((shape) => hasGradient(this.doc, [shape])).length;
     const above = chainOf(made.state, made.id);
     const stay =
       this.#entered !== null && above.includes(this.#entered) && made.id !== this.#entered;
@@ -317,7 +362,7 @@ export class Editor {
     this.note =
       after < list.length
         ? `Grouped. ${plural(list.length, 'shape')} merged into ${after.toLocaleString('en')}${
-            after > 1 && hasGradient(this.doc, made.picked) ? ', gradients kept apart' : ''
+            gradients > 1 ? ', gradients kept apart' : ''
           }`
         : 'Grouped';
   };
@@ -333,19 +378,73 @@ export class Editor {
     this.#change('Remove', remove(this.state, this.list));
     this.note = `Removed ${plural(count, 'shape')}`;
   };
-  paint(hex: string) {
-    this.tint = null;
+
+  /** What a color means for the selection: with a gradient in hand, it goes to one of its stops. */
+  #paintFrom({ paint, gradient }: Ink) {
+    if (gradient) {
+      const from = this.state.shapes.filter((shape) => shape.paint === paint);
+      return writeGradient(refitted(gradient, boxOf(from), boxOf(this.list)));
+    }
+    return this.#held ? writeGradient(withColor(this.#held, this.stop, paint)) : paint;
+  }
+  /** Shows a color on the selection, or with nothing selected, what has it. */
+  try(ink: Ink | null) {
+    if (this.picked.size) this.trial = ink && this.#paintFrom(ink);
+    else this.offer(ink ? wearing(this.doc, this.visible, ink) : []);
+  }
+  /** Gives the selection a color. With nothing selected, selects what has it. */
+  use(ink: Ink) {
+    if (this.picked.size) {
+      if (ink !== this.inks[this.ink]) this.#paint(this.#paintFrom(ink));
+      return;
+    }
+    const found = wearing(this.doc, this.visible, ink);
+    this.select(found);
+    if (!found.length) this.note = 'No shape has this color';
+  }
+  tryColor(hex: string | null) {
+    this.try(hex ? { paint: hex, gradient: null } : null);
+  }
+  /** A color from outside the squares. It joins them, unless it is only part of a gradient. */
+  useColor(hex: string) {
+    if (!this.#held && !this.added.includes(hex)) this.added = [...this.added, hex];
+    this.#paint(this.#paintFrom({ paint: hex, gradient: null }));
+  }
+
+  pickStop(index: number) {
+    this.#stop = index;
+  }
+  tryGradient(gradient: Gradient) {
+    this.trial = writeGradient(gradient);
+  }
+  setGradient(gradient: Gradient) {
+    this.trial = writeGradient(gradient);
+    this.settle();
+  }
+  /** Turns a gradient into the one color in hand. */
+  flatten() {
+    this.#paint(this.color);
+  }
+  /** Keeps what is being tried on, at the end of a drag. */
+  settle() {
+    if (this.trial) this.#paint(this.trial, 'Gradient');
+  }
+
+  #paint(paint: string, what = 'Color') {
+    this.trial = null;
     const count = this.picked.size;
-    if (!count || (this.colors.length === 1 && this.colors[0] === hex)) return;
-    const made = recolor(this.doc, this.state, this.list, hex);
-    this.#change('Color', made, this.#entered);
+    const held = this.paints.length === 1 ? this.paints[0] : null;
+    const same =
+      held && (gradientOf(this.doc, { paint: held }) ? held : this.colorOf({ paint: held }));
+    if (!count || same === paint) return;
+    const made = recolor(this.doc, this.state, this.list, paint);
+    this.#change(what, made, this.#entered);
     this.note =
       made.picked.length < count
         ? `Colored, and ${plural(count, 'shape')} merged into ${made.picked.length.toLocaleString('en')}`
-        : `Colored ${plural(count, 'shape')}`;
-  }
-  keepColor(hex: string) {
-    if (!this.added.includes(hex)) this.added = [...this.added, hex];
+        : what === 'Color'
+          ? `Colored ${plural(count, 'shape')}`
+          : ''; // A gradient shows what happened to it by itself.
   }
   setHidden(target: Group, hidden: boolean) {
     const gone = new Set(this.membersOf(target.id));

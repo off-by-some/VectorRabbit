@@ -3,7 +3,8 @@
   import TextField from '$lib/components/primitives/forms/TextField';
   import ShapeRow from '$lib/components/site/edit/ShapeRow';
   import ShapeThumb from '$lib/components/site/edit/ShapeThumb';
-  import { isAway, type Group } from '$lib/editing/edit.js';
+  import { isAway, type Group, type Shape } from '$lib/editing/edit.js';
+  import { cssOf } from '$lib/editing/gradient';
   import type { Editor } from '$lib/workspace/editor.svelte';
   import GroupRow from './GroupRow.svelte';
 
@@ -23,7 +24,11 @@
   const parts = $derived(
     all.filter((shape) => shape.group === group.id).sort((a, b) => b.area - a.area),
   );
-  const colorOf = (shape: (typeof all)[number]) => editor.colorOf(shape);
+
+  const inCss = (shape: Shape) => {
+    const paint = editor.paintOf(shape);
+    return typeof paint === 'string' ? paint : cssOf(paint);
+  };
 
   function pick(shapes: typeof all, entered: number | null, event: MouseEvent) {
     if (away) return;
@@ -56,7 +61,7 @@
       />
     </span>
   {/snippet}
-  <ShapeThumb shapes={all} {colorOf} />
+  <ShapeThumb shapes={all} paintOf={editor.paintOf} />
   {#if !naming}<b>{group.name}</b>{/if}
   {#snippet after()}
     {#if naming}
@@ -90,8 +95,8 @@
       onpick={(event) => pick([shape], group.id, event)}
       onhover={(over) => editor.offer(over && !away ? [shape] : [])}
     >
-      <i style:background={colorOf(shape)}></i>
-      {shape.paint.startsWith('#') ? colorOf(shape) : 'Gradient'}
+      <i style:background={inCss(shape)}></i>
+      {shape.paint.startsWith('#') ? editor.colorOf(shape) : 'Gradient'}
     </ShapeRow>
   {/each}
   {#if parts.length > MOST_PARTS}

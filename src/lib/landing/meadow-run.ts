@@ -1,6 +1,18 @@
 import { calm } from '$lib/components/primitives/behavior/on-scroll';
 import { clamp } from '$lib/utils/format';
-import { furOf, pose, SIZE, STANDING, stride, trimOf, CROUCH } from './gait';
+import {
+  blinkAt,
+  CROUCH,
+  fidget,
+  furOf,
+  pose,
+  SETTLED,
+  SIZE,
+  STANDING,
+  stride,
+  swayAt,
+  trimOf,
+} from './gait';
 
 interface Stage {
   scene: HTMLElement;
@@ -38,6 +50,9 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
   let turn = 1;
   let face = 1;
   let arriving = false;
+  /** Seconds since he stopped. */
+  let rested = Infinity;
+  let sway = 0;
   let frame = 0;
   let shown = STANDING.slice();
   const pull = new Float32Array(STANDING.length);
@@ -57,8 +72,9 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
   }
   function wear() {
     const width = Math.abs(face) < 0.08 ? 0.08 * Math.sign(face || 1) : face;
-    fur.setAttribute('d', furOf(shown));
-    trim.setAttribute('d', trimOf(shown));
+    const now = fidget(shown, sway, blinkAt(rested));
+    fur.setAttribute('d', furOf(now));
+    trim.setAttribute('d', trimOf(now));
     flip.setAttribute('transform', `matrix(${width} 0 0 1 ${SIZE.middle * (1 - width)} 0)`);
   }
 
@@ -94,6 +110,9 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
       // His legs turn over with the ground covered, but never faster than the eye can follow.
       const running = Math.abs(speed) > 24;
       step = running ? (step + Math.min(Math.abs(go) / (tall * 1.15), passed * 3.4)) % 1 : 0;
+      // Setting off again, his ears fall back in line instead of jumping there.
+      rested = running ? 0 : rested + passed;
+      sway += ((running ? 0 : swayAt(rested)) - sway) * (1 - Math.exp(-passed / 0.02));
       const aim = running ? stride(step, 70) : STANDING;
       const [stiff, damp] = running ? [3000, 105] : [260, 22];
 
@@ -107,6 +126,7 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
       }
       const restless =
         running ||
+        rested < SETTLED ||
         far >= 0.3 ||
         Math.abs(turn - face) > 0.01 ||
         shown.some((value, k) => Math.abs(aim[k] - value) > 0.3 || Math.abs(pull[k]) > 3);

@@ -5,6 +5,9 @@
   type Props = {
     /** Any CSS color. */
     color: string;
+    /** Shown in its place: a CSS image, such as a gradient. */
+    image?: string;
+    round?: boolean;
     label: string;
     pressed?: boolean;
     /** 0 to 1. See-through colors show a checkerboard. */
@@ -19,6 +22,8 @@
 
   let {
     color,
+    image,
+    round = false,
     label,
     pressed,
     alpha = 1,
@@ -45,11 +50,12 @@
 {:else}
   <button
     type="button"
-    class="swatch"
+    class={['swatch', round && 'swatch--round']}
     aria-label={label}
     aria-pressed={pressed}
     {disabled}
     style:--swatch={color}
+    style:--swatch-image={image}
     style:--swatch-alpha="{alpha * 100}%"
     onclick={onpick}
     {...rest}
@@ -71,7 +77,7 @@
     border: 1px solid var(--token-theme-color-border-swatch);
     border-radius: var(--token-reference-radius-md);
     background:
-      linear-gradient(var(--mixed), var(--mixed)),
+      var(--swatch-image, linear-gradient(var(--mixed), var(--mixed))),
       repeating-conic-gradient(
           var(--token-theme-color-transparency-dark) 0 25%,
           var(--token-theme-color-transparency-light) 0 50%
@@ -96,6 +102,10 @@
     &:has(:focus-visible) {
       outline: var(--token-theme-focus-outline);
     }
+  }
+
+  .swatch--round {
+    border-radius: var(--token-reference-radius-full);
   }
 
   input {

@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Shape } from '$lib/editing/edit.js';
+  import type { Gradient } from '$lib/editing/gradient';
+  import { fillWith } from '$lib/picture/vector';
   import { boxOf, pathOf } from '$lib/workspace/editor.svelte';
 
   /** A few shapes, drawn small. */
-  type Props = { shapes: Shape[]; colorOf: (shape: Shape) => string };
+  type Props = { shapes: Shape[]; paintOf: (shape: Shape) => string | Gradient };
 
-  let { shapes, colorOf }: Props = $props();
+  let { shapes, paintOf }: Props = $props();
 
   const SIZE = 72;
   let canvas: HTMLCanvasElement;
@@ -18,10 +20,7 @@
     pen.clearRect(0, 0, SIZE, SIZE);
     pen.translate(SIZE / 2 - ((left + right) / 2) * scale, SIZE / 2 - ((top + bottom) / 2) * scale);
     pen.scale(scale, scale);
-    for (const shape of shapes) {
-      pen.fillStyle = colorOf(shape);
-      pen.fill(pathOf(shape));
-    }
+    for (const shape of shapes) fillWith(pen, pathOf(shape), paintOf(shape));
   });
 </script>
 

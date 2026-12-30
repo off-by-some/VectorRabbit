@@ -1,4 +1,4 @@
-import { stopsIn } from '$lib/editing/edit.js';
+import { inCss, matrixOf, reachOf, readGradient, type Gradient } from '$lib/editing/gradient';
 import { makeCanvas } from './picture';
 
 /** A traced picture. The SVG text is the truth; everything on screen is drawn from it. */
@@ -24,42 +24,52 @@ interface Item {
   stretch?: DOMMatrix;
 }
 
-type Gradient = Pick<Item, 'paint' | 'stretch'>;
+type Ink = Pick<Item, 'paint' | 'stretch'>;
 
 const items = new WeakMap<Vector, { list: Item[]; line: number }>();
 
-function readGradient(
-  row: string,
-  pen: CanvasRenderingContext2D,
-): (Gradient & { id: string }) | null {
-  const kind = /^<(linear|radial)Gradient /.exec(row)?.[1];
-  if (!kind) return null;
-  const read = (name: string) => new RegExp(` ${name}="([^"]+)"`).exec(row)?.[1] ?? '';
-  const [x1, y1, x2, y2, cx, cy, r] = ['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r'].map((name) =>
-    Number(read(name)),
-  );
+function inkFor(pen: CanvasRenderingContext2D, gradient: Gradient): Ink {
+  const { kind, from, to, width, stops } = gradient;
+  const reach = reachOf(gradient);
+  const oval = kind === 'round' && Math.abs(reach - width) >= 0.01;
   const paint =
-    kind === 'linear'
-      ? pen.createLinearGradient(x1, y1, x2, y2)
-      : pen.createRadialGradient(cx, cy, 0, cx, cy, r);
-  for (const { at, color, opacity } of stopsIn(row)) {
-    paint.addColorStop(at, `rgb(${color.join(' ')} / ${opacity})`);
-  }
-  const matrix = /matrix\(([^)]+)\)/.exec(read('gradientTransform'))?.[1];
-  const stretch = matrix
-    ? new DOMMatrix(
-        matrix
-          .trim()
-          .split(/[\s,]+/)
-          .map(Number),
-      )
-    : undefined;
-  return { id: read('id'), paint, stretch };
+    kind === 'straight'
+      ? pen.createLinearGradient(...from, ...to)
+      : oval
+        ? pen.createRadialGradient(0, 0, 0, 0, 0, 1)
+        : pen.createRadialGradient(...from, 0, ...from, reach);
+  for (const stop of stops) paint.addColorStop(stop.at, inCss(stop));
+  return { paint, stretch: oval ? new DOMMatrix(matrixOf(gradient)) : undefined };
+}
+
+function stretched(path: Path2D, stretch: DOMMatrix) {
+  const shape = new Path2D();
+  shape.addPath(path, stretch.inverse());
+  return shape;
+}
+
+function fillStretched(
+  pen: CanvasRenderingContext2D,
+  path: Path2D,
+  { a, b, c, d, e, f }: DOMMatrix,
+) {
+  pen.save();
+  pen.transform(a, b, c, d, e, f);
+  pen.fill(path);
+  pen.restore();
+}
+
+/** Fills a path with a CSS color, or with a gradient. */
+export function fillWith(pen: CanvasRenderingContext2D, path: Path2D, color: string | Gradient) {
+  const { paint, stretch }: Ink = typeof color === 'string' ? { paint: color } : inkFor(pen, color);
+  pen.fillStyle = paint;
+  if (stretch) fillStretched(pen, stretched(path, stretch), stretch);
+  else pen.fill(path);
 }
 
 function readItems({ svg }: Vector) {
   const pen = document.createElement('canvas').getContext('2d')!;
-  const gradients: Record<string, Gradient> = {};
+  const gradients: Record<string, Ink> = {};
   const list: Item[] = [];
 
   for (const row of svg.split('\n')) {
@@ -71,13 +81,17 @@ function readItems({ svg }: Vector) {
       const fill = kind === 'fill';
       // The line under a seam would be stretched too, and an opaque picture closes its seams below.
       if (stretch && !fill) continue;
-      const shape = new Path2D(stretch ? undefined : d);
-      if (stretch) shape.addPath(new Path2D(d), stretch.inverse());
-      list.push({ fill, ...gradient, path: shape, alpha: Number(alpha) });
+      const shape = new Path2D(d);
+      list.push({
+        fill,
+        ...gradient,
+        path: stretch ? stretched(shape, stretch) : shape,
+        alpha: Number(alpha),
+      });
       continue;
     }
-    const gradient = readGradient(row, pen);
-    if (gradient) gradients[gradient.id] = gradient;
+    const id = /^<(?:linear|radial)Gradient id="([^"]+)"/.exec(row)?.[1];
+    if (id) gradients[id] = inkFor(pen, readGradient(row));
   }
   return { list, line: Number(/stroke-width="([\d.]+)"/.exec(svg)![1]) };
 }
@@ -100,14 +114,8 @@ export function paintVector(
       continue;
     }
     context.fillStyle = paint;
-    if (!stretch) {
-      context.fill(path);
-      continue;
-    }
-    context.save();
-    context.transform(stretch.a, stretch.b, stretch.c, stretch.d, stretch.e, stretch.f);
-    context.fill(path);
-    context.restore();
+    if (stretch) fillStretched(context, path, stretch);
+    else context.fill(path);
   }
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalAlpha = 1;

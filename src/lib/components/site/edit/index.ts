@@ -1,7 +1,11 @@
 export { default as EditTools } from './EditTools';
+export { default as GradientBar } from './GradientBar';
+export { default as GradientHandles } from './GradientHandles';
+export { default as GradientTools } from './GradientTools';
 export { default as GroupList } from './GroupList';
 export { default as GroupRow } from './GroupRow';
 export { default as InkPanel } from './InkPanel';
+export { default as InkSwatches } from './InkSwatches';
 export { default as SelectionBar } from './SelectionBar';
 export { default as ShapeRow } from './ShapeRow';
 export { default as ShapeThumb } from './ShapeThumb';

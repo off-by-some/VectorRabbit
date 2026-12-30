@@ -24,7 +24,7 @@ Tracing starts automatically. Drag the divider to compare the original image wit
   <img src="assets/docs/trace.png" alt="The Trace view comparing a 200 by 150 toucan bitmap with its reconstructed 38-shape SVG" width="100%">
 </p>
 
-The default settings work well for most illustrations. Adjust the detail and color settings if needed, then [group and merge shapes](#grouping-and-merging), or [edit and export the result](#editing-and-export).
+The default settings work well for most illustrations. Adjust the detail and color settings if needed, then [group and merge shapes](#grouping-and-merging), [edit gradients](#editing-gradients), or [recolor and export the result](#editing-and-export).
 
 ### Grouping and merging
 
@@ -38,6 +38,8 @@ Grouping allows you to establish those relationships in the editor.
 
 Within a group, VectorRabbit merges shapes with matching colors, even when they don't touch. In this example, the rabbit's five coral regions become a single editable shape. Changing its color affects every coral area of the rabbit without affecting the flower beside it.
 
+Gradients merge in the same way. When something in front divides a shaded area, such as the stripe across a boat's hull, the pieces become one shape if a single gradient can show all of them without a visible change.
+
 Merging preserves the appearance of the drawing while simplifying its underlying structure. Ungrouping restores the individual shapes.
 
 Groups can also be hidden or nested within other groups. Visible groups are exported as SVG `<g>` elements, using their names as identifiers:
@@ -50,6 +52,26 @@ Groups can also be hidden or nested within other groups. Visible groups are expo
 ```
 
 This preserves the organization of the artwork outside VectorRabbit. Groups remain identifiable by name in Figma, Illustrator and Inkscape, and can be targeted through CSS and JavaScript when embedded in a web page.
+
+### Editing gradients
+
+Gradients recovered during tracing remain editable. The sky below, for example, is a single shape filled with a four-stop gradient running from navy to yellow.
+
+Selecting the sky reveals the gradient controls in the editor and a set of handles on the image itself.
+
+<p align="center">
+  <img src="assets/docs/gradient-editing.gif" alt="Editing the gradient of an evening sky. The gradient is tilted, a purple stop is moved and changed to pink, and the gradient is converted to a radial gradient centered on the sun." width="100%">
+</p>
+
+For linear gradients, the handles determine where the gradient begins and ends, as well as its direction. Radial gradients have a center and an outer edge and can be stretched into an ellipse.
+
+The gradient bar shows the position and color of each stop. Drag a stop to reposition it, select it to change its color, or click between two stops to add another.
+
+In this example, tilting the gradient and adjusting one of its stops introduces a band of pink across the evening sky. Converting it to a radial gradient, reversing its colors and centering it on the sun creates the appearance of a glow.
+
+Throughout these changes, the sky remains a single shape with a single gradient. Linear and radial gradients are exported as standard SVG `<linearGradient>` and `<radialGradient>` elements, respectively.
+
+Gradients also appear alongside solid colors in the Colors panel. Choosing a gradient applies it to the selected shapes. With nothing selected, choosing a gradient selects every shape that uses it.
 
 ### Editing and export
 
@@ -90,16 +112,11 @@ The 400 × 300 photograph below is traced in Photo mode with maximum detail and 
 
 ### Benchmark results
 
-To quantify the difference, larger images were downsampled, enlarged again, and compared with their originals. The following table reports the mean perceptual color difference for each method, including xBR, an FFmpeg filter designed to preserve edges. Lower values indicate a closer match to the original.
+To quantify the difference, larger images were downsampled, enlarged again, and compared with their originals. The following chart shows the mean perceptual color difference for each method, including xBR, an FFmpeg filter designed to preserve edges. Lower values indicate a closer match to the original.
 
-| Image                       | VectorRabbit |  Lanczos |      xBR |
-| --------------------------- | -----------: | -------: | -------: |
-| Flat illustrations          |     **0.05** |     0.59 |     0.44 |
-| Shaded illustration, 320 px |     **0.16** |     0.45 |     0.39 |
-| Shaded illustration, 240 px |         0.61 |     0.60 | **0.34** |
-| Photograph                  |         2.87 | **1.40** |     1.66 |
-
-<sub>Mean CIEDE2000 color difference. Illustrations use default tracing settings; the photograph uses Photo mode, maximum detail and Best quality. Flat illustration results are averaged across three images, enlarged from 240 to 1440 pixels wide. The shaded illustration is enlarged from 320 to 1280 pixels wide (4×) and from 240 to 1440 pixels wide (6×). The photographic benchmark uses a separate 200 × 150 input enlarged to 400 pixels wide. For enlargement beyond 4×, Lanczos is used after xBR. Photograph: Chelsea, by Stéfan van der Walt (CC0).</sub>
+<p align="center">
+  <img src="assets/docs/benchmark.svg" alt="Bar chart of mean CIEDE2000 color difference, where lower is closer to the original. Flat illustrations, 6×: VectorRabbit 0.05, Lanczos 0.59, xBR 0.44. Shaded illustration, 4×: VectorRabbit 0.16, Lanczos 0.45, xBR 0.39. Shaded illustration, 6×: VectorRabbit 0.61, Lanczos 0.60, xBR 0.34. Photograph, 2×: VectorRabbit 2.87, Lanczos 1.40, xBR 1.66." width="100%">
+</p>
 
 These tests illustrate the trade-off between reconstructing geometry and retaining photographic detail. Shaded illustrations also show why recovering gradients matters, and why the source resolution affects the result.
 
@@ -144,7 +161,7 @@ That distinction depends on having enough pixel samples, which helps explain the
 
 ## Running locally
 
-The entire application, including the tracing engine, builds into a single HTML file weighing about 265 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
+The entire application, including the tracing engine, builds into a single HTML file weighing about 275 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
 
 ```sh
 git clone https://github.com/off-by-some/VectorRabbit.git

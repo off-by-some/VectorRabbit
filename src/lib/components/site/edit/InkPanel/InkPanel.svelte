@@ -1,43 +1,36 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import PanelSection from '$lib/components/primitives/layout/PanelSection';
   import ColorEditor from '$lib/components/site/color/ColorEditor';
-  import SwatchGrid from '$lib/components/site/color/SwatchGrid';
+  import InkSwatches from '$lib/components/site/edit/InkSwatches';
   import type { Editor } from '$lib/workspace/editor.svelte';
 
-  /** Colors for what is selected. Always here, so the picture is never covered to use them. */
+  /**
+   * The picture's colors and gradients. They go to what is selected; with nothing selected,
+   * they select what has them. Always here, so the picture is never covered to use them.
+   */
   type Props = {
     editor: Editor;
-    inks: string[];
     sampling: boolean;
     onsample: () => void;
-    onpick: (hex: string) => void;
+    /** Beside the title. */
+    control?: Snippet;
+    grip?: Attachment<HTMLElement>;
   };
 
-  let { editor, inks, sampling, onsample, onpick }: Props = $props();
-
-  const idle = $derived(!editor.picked.size);
-  const one = $derived(editor.colors.length === 1);
+  let { editor, sampling, onsample, control, grip }: Props = $props();
 </script>
 
-<PanelSection title="Colors">
-  <SwatchGrid
-    numbered
-    disabled={idle}
-    colors={inks.map((hex) => ({ hex }))}
-    chosen={one ? inks.indexOf(editor.colors[0]) : -1}
-    onhover={(i) => (editor.tint = i === null || idle ? null : inks[i])}
-    onpick={(i) => onpick(inks[i])}
-  />
+<PanelSection title="Colors" {control} {grip}>
+  <InkSwatches {editor} />
   <ColorEditor
-    color={editor.tint ?? editor.colors[0] ?? inks[0]}
-    mixed={!one && !editor.tint}
-    disabled={idle}
+    color={editor.color}
+    mixed={editor.mixed}
+    disabled={!editor.picked.size}
     {sampling}
     {onsample}
-    onmix={(hex) => (editor.tint = hex)}
-    onset={(hex) => {
-      editor.keepColor(hex);
-      onpick(hex);
-    }}
+    onmix={(hex) => editor.tryColor(hex)}
+    onset={(hex) => editor.useColor(hex)}
   />
 </PanelSection>

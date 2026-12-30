@@ -14,12 +14,17 @@
     action?: Snippet;
     /** On a stacked screen the step tabs lead on, so a footer that only does that can go. */
     onlyWide?: boolean;
+    /** On a stacked screen: one line in place of the sections, which leaves the room to the picture. */
+    line?: Snippet | null;
   };
 
-  let { label, children, facts, action, onlyWide = false }: Props = $props();
+  let { label, children, facts, action, onlyWide = false, line }: Props = $props();
 </script>
 
-<aside class="panel" aria-label={label}>
+<aside class={['panel', line && 'panel--line']} aria-label={label}>
+  {#if line}
+    <div class="panel__line"><div class="panel__column">{@render line()}</div></div>
+  {/if}
   <div class="panel__body">
     <div class="panel__column">{@render children?.()}</div>
   </div>
@@ -48,6 +53,15 @@
   .panel__column {
     inline-size: min(100%, var(--token-feature-workspace-column));
     margin-inline: auto;
+  }
+
+  // The sections stay as they were left, out of sight.
+  .panel--line .panel__body {
+    display: none;
+  }
+
+  .panel__line {
+    padding: var(--token-reference-spacing-2) var(--token-reference-spacing-4);
   }
 
   // Shadows at the top and bottom edge that show only while there is more to scroll to:

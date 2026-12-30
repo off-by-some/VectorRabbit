@@ -36,6 +36,7 @@
 </div>
 
 <style lang="scss">
+  @use 'styles/environments' as environments;
   @use 'lib/components/primitives/root' as root;
 
   .selection-bar {
@@ -46,6 +47,15 @@
     display: flex;
     align-items: center;
     gap: 2px;
+
+    // Under the picture there is no room for what can't be used.
+    :global([aria-disabled='true']) {
+      display: none;
+
+      @include environments.when(wide) {
+        display: grid;
+      }
+    }
   }
 
   strong {

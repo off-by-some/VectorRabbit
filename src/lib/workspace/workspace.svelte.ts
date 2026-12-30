@@ -292,7 +292,9 @@ export class Workspace {
   /* ------------------------------------------------------------ editing */
 
   #startEditor(edits: Project['edits']) {
-    this.editor = new Editor(this.traced!.svg, edits, () => {
+    const { mode, palette } = this.settings;
+    const chosen = mode === 'palette' ? palette.map((color) => color.hex) : null;
+    this.editor = new Editor(this.traced!.svg, edits, chosen, () => {
       this.saveSoon();
     });
     if (this.traced!.limited) this.editor.reach = 0;
@@ -305,13 +307,6 @@ export class Workspace {
     this.editor = null;
     this.saveSoon();
   }
-  /** Colors on offer when recoloring. */
-  readonly inks = $derived.by(() => {
-    const { mode, palette } = this.settings;
-    const base =
-      mode === 'palette' ? palette.map((c) => c.hex) : (this.picture.palettes.at(-1) ?? []);
-    return [...new Set([...base, ...(this.editor?.added ?? [])])];
-  });
 
   /* ------------------------------------------------------------- saving */
 

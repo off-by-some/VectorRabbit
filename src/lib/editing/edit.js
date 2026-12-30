@@ -7,9 +7,10 @@
 // Grouping merges what is one color to the eye: shapes in the same group whose paints differ by
 // less than can be seen, touching or not, become one path in the color of the largest.  Traced
 // shapes tile the picture and never overlap, so drawing order is free.  Shades that do differ
-// visibly merge only if they were selected as one color, and gradients only where every color
-// in them was within reach of that selection.
+// visibly merge only if they were selected as one color.  Gradients merge where they were one to
+// begin with: when a single gradient shows every piece in the colors it already has.
 
+import { alongOf, averageOf, carriedOn, colorAt, readGradient, writeGradient } from './gradient';
 import { fromHex, toLab } from './palette.js';
 
 const FINE = 100;
@@ -19,11 +20,12 @@ const short = hex => hex[1] === hex[2] && hex[3] === hex[4] && hex[5] === hex[6]
 /* ------------------------------------------------------------------ reading */
 // A doc holds what never changes: every curve once, in hundredths, and the gradients.
 // A state holds the shapes and groups. States are never altered, only replaced, so undo keeps old ones.
+// A paint is a hex color, url(#id) for a gradient of the doc, or the text of one made since.
 //   shape {loops, d, box, area, paint, alpha, group, parts}   loops: signed curve numbers from 1; minus runs backwards
 //   group {id, name, hidden, parent}         parent: the group it sits in, or null
 export function readDoc(svg) {
   const [, open, line] = svg.match(/^(<svg [^>]*>)[\s\S]*?stroke-width="([\d.]+)"/);
-  const doc = {open, line, byColor: svg.includes('\n<g>\n'), gradients: {}, colors: {}, stops: {}, fades: {}, curves: [], first: null};   // fades: average opacity of the gradients that are see-through
+  const doc = {open, line, byColor: svg.includes('\n<g>\n'), gradients: {}, curves: [], first: null};
   const known = new Map(), shapes = [];
   const curve = p => {                     // eight numbers -> signed number of that curve
     const [ax, ay, bx, by, cx, cy, ex, ey] = p, back = ax - ex || ay - ey || bx - cx || by - cy;
@@ -34,11 +36,7 @@ export function readDoc(svg) {
   };
   for (const row of svg.split('\n')) {
     const g = row.match(/^<(?:linear|radial)Gradient id="([^"]+)"/);
-    if (g) {
-      const url = `url(#${g[1]})`, stops = stopsIn(row), [r, green, b, o] = averageOf(stops);
-      doc.gradients[url] = row; doc.stops[url] = stops.map(({color}) => toLab(color)); if (stops.some(s => s.opacity < 1)) doc.fades[url] = o;
-      doc.colors[url] = '#' + [r, green, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); continue;
-    }
+    if (g) { doc.gradients[`url(#${g[1]})`] = seen(row); continue; }
     const p = row.match(/^<path fill="([^"]+)" d="([^"]*)"(?: fill-opacity="([^"]+)")?/); if (!p) continue;
     const loops = [];
     for (const part of p[2].split('M').slice(1)) {
@@ -57,15 +55,15 @@ export function readDoc(svg) {
   doc.first = {shapes, groups: [], cut: false};
   return doc;
 }
-// The stops of a written gradient, in order: where each one sits from 0 to 1, its color and its opacity.
-export function stopsIn(row) {
-  const read = (stop, name, or) => stop.match(new RegExp(` ${name}="([^"]+)"`))?.[1] ?? or;
-  return row.split('<stop').slice(1).map(s => ({at: +read(s, 'offset', 0), color: fromHex(full(read(s, 'stop-color', '#000'))), opacity: +read(s, 'stop-opacity', 1)}));
+const read = new Map();
+function seen(row) {                       // what there is to know about a gradient: its average color, its stops, and its average opacity if it is see-through
+  let known = read.get(row); if (known) return known;
+  const gradient = readGradient(row), {color, opacity} = averageOf(gradient);
+  read.set(row, known = {row, gradient, color, labs: gradient.stops.map(s => lab(s.color)), fade: gradient.stops.some(s => s.opacity < 1) && opacity});
+  return known;
 }
-function averageOf(stops) {                // red, green, blue and opacity over the whole stretch
-  const all = stops.map(({color, opacity}) => [...color, opacity]), at = [0, ...stops.map(s => s.at), 1], v = [all[0], ...all, all.at(-1)];
-  return v[0].map((_, c) => { let sum = 0; for (let i = 1; i < v.length; i++) sum += (at[i] - at[i - 1]) * (v[i][c] + v[i - 1][c]) / 2; return sum; });
-}
+const inkOf = (doc, {paint}) => paint[0] === '<' ? seen(paint) : doc.gradients[paint];
+export const gradientOf = (doc, shape) => inkOf(doc, shape)?.gradient ?? null;
 const points = (doc, n) => { const c = doc.curves[Math.abs(n) - 1]; return n > 0 ? c : [c[6], c[7], c[4], c[5], c[2], c[3], c[0], c[1]]; };
 function measured(doc, shape) {            // exact area under the curves, and a box around their handles
   let area = 0, l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
@@ -100,6 +98,12 @@ export function writeSvg(doc, state) {
     }
     into.list.push(s);
   }
+  const urls = new Map(Object.keys(doc.gradients).map(url => [url, url])), taken = new Set([...urls.keys()].map(url => url.slice(5, -1)));
+  const paintOf = ({paint}) => {           // a gradient made since the trace gets the next free id
+    if (paint[0] === '<' && !urls.has(paint)) { let i = 0; while (taken.has(`g${i}`)) i++; taken.add(`g${i}`); urls.set(paint, `url(#g${i})`); }
+    return urls.get(paint) ?? paint;
+  };
+
   const order = [];
   const weigh = node => { if (node.list) node.area = node.list.reduce((sum, n) => sum + weigh(n), 0); return node.area; };
   const sort = node => { if (!node.list) { order.push(node); return; } node.list.sort((p, q) => q.area - p.area).forEach(sort); };
@@ -108,7 +112,7 @@ export function writeSvg(doc, state) {
   // Under the shapes, the lower of two neighbours also draws their shared edge, so no seam shows.
   const ahead = new Int32Array(doc.curves.length + 1).fill(-1), behind = ahead.slice(), under = [];
   order.forEach((s, i) => { for (const loop of s.loops) for (const n of loop) (n > 0 ? ahead : behind)[Math.abs(n)] = i; });
-  const solid = s => s.alpha === 1 && !doc.fades[s.paint];
+  const solid = s => s.alpha === 1 && !inkOf(doc, s)?.fade;
   order.forEach((s, i) => {
     if (!solid(s)) return;
     let d = '';
@@ -117,10 +121,9 @@ export function writeSvg(doc, state) {
       if (want) d += (on ? '' : row('M', points(doc, n).slice(0, 2))) + step(doc, n);
       on = want;
     } }
-    if (d) under.push(`<path stroke="${s.paint}" d="${d}"${nodes.get(s.group)?.g ? ` data-seam="${attr(nodes.get(s.group).g.name)}"` : ''}/>\n`);
+    if (d) under.push(`<path stroke="${paintOf(s)}" d="${d}"${nodes.get(s.group)?.g ? ` data-seam="${attr(nodes.get(s.group).g.name)}"` : ''}/>\n`);
   });
 
-  const taken = new Set(Object.values(doc.gradients).map(g => g.match(/id="([^"]+)"/)[1]));
   const name = text => {                   // layer names in other editors come from ids, which hold no spaces and never repeat
     const stem = text.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[^\p{L}_]+|-+$/gu, '') || 'group'; let id = stem;
     for (let i = 2; taken.has(id); i++) id = `${stem}-${i}`;
@@ -128,12 +131,12 @@ export function writeSvg(doc, state) {
   };
   // everything directly in a group, shapes and subgroups alike, carries the group's name as data-id
   const print = (node, tag = '') => {
-    if (!node.list) return `<path fill="${node.paint}" d="${node.d}"${node.alpha < 1 ? ` fill-opacity="${node.alpha}"` : ''}${tag}/>\n`;
+    if (!node.list) return `<path fill="${paintOf(node)}" d="${node.d}"${node.alpha < 1 ? ` fill-opacity="${node.alpha}"` : ''}${tag}/>\n`;
     if (!node.list.length) return '';
     return `<g${node.g ? name(node.g.name) : ''}${tag}>\n${node.list.map(n => print(n, node.g ? ` data-id="${attr(node.g.name)}"` : '')).join('')}</g>\n`;
   };
   const body = root.list.map(n => print(n));
-  const used = new Set(shapes.map(s => s.paint)), defs = Object.keys(doc.gradients).filter(url => used.has(url)).map(url => doc.gradients[url] + '\n');
+  const used = new Set(shapes.map(s => s.paint)), defs = [...urls].filter(([paint]) => used.has(paint)).map(([paint, url]) => (doc.gradients[paint]?.row ?? paint.replace(' ', ` id="${url.slice(5, -1)}" `)) + '\n');
   return `${doc.open}\n<defs>\n${defs.join('')}</defs>\n<g fill="none" stroke-width="${doc.line}">\n${under.join('')}</g>\n${body.join('')}</svg>\n`;
 }
 
@@ -155,15 +158,18 @@ export function shown(state) {             // the same state without its hidden 
 }
 // What a click on a shape means: its outermost group, or one level further in once a group has been entered.
 export function unitOf(state, shape, entered = null) { const chain = chainOf(state, shape.group); return chain[chain.indexOf(entered) + 1] ?? null; }
-export const colorOf = (doc, shape) => doc.colors[shape.paint] || full(shape.paint);
+export const colorOf = (doc, shape) => inkOf(doc, shape)?.color ?? full(shape.paint);
 const labs = new Map();
-const lab = hex => { if (!labs.has(hex)) labs.set(hex, toLab(fromHex(hex))); return labs.get(hex); };
+function lab(hex) { if (!labs.has(hex)) labs.set(hex, toLab(fromHex(hex))); return labs.get(hex); }
+const labAt = (gradient, at) => { const [r, g, b] = colorAt(gradient, at); return toLab([Math.round(r), Math.round(g), Math.round(b)]); };
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function alike(doc, p, q, reach) {         // reach: distance in CIELAB; 0 wants the very same paint
   if (p.alpha !== q.alpha) return false;
   if (p.paint === q.paint) return true;
   if (!reach) return false;
-  const a = lab(colorOf(doc, p)), b = lab(colorOf(doc, q));
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= reach;
+  const a = gradientOf(doc, p), b = gradientOf(doc, q);
+  if (!a || !b) return apart(stopsOf(doc, p), stopsOf(doc, q)) <= reach;      // with a solid color, every color in the gradient counts
+  return a.kind === b.kind && [...a.stops, ...b.stops].every(({at}) => gap(labAt(a, at), labAt(b, at)) <= reach);
 }
 export const sameColor = (doc, state, shape, reach = 0) => state.shapes.filter(s => alike(doc, shape, s, reach));
 export function withGroups(state, list, entered = null) {   // shapes grow to the groups a click on them would take
@@ -195,10 +201,10 @@ function join(doc, list) {                 // one shape from several, in the pai
   return measured(doc, {...list[0], loops, d: outline(doc, loops), parts: list.flatMap(s => s.parts || [s])});
 }
 export const SAME = 2.3;                   // CIELAB distance the eye can just notice
-const stopsOf = (doc, s) => doc.stops[s.paint] || [lab(colorOf(doc, s))];
-const apart = (p, q) => Math.max(...p.flatMap(a => q.map(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))));   // the widest gap between two paints
+const stopsOf = (doc, s) => inkOf(doc, s)?.labs ?? [lab(colorOf(doc, s))];
+const apart = (p, q) => Math.max(...p.flatMap(a => q.map(b => gap(a, b))));   // the widest gap between two paints
 const flat = stops => apart(stops, stops) <= SAME;
-const sheer = (doc, s) => doc.fades[s.paint] ? s.paint : s.alpha;     // what must match before two shapes merge: a fade is only like itself
+const sheer = (doc, s) => inkOf(doc, s)?.fade ? s.paint : s.alpha;     // what must match before two shapes merge: a fade is only like itself
 // Heaps of shapes that can merge; the first one gives the color.  seeds: [{shape, reach}], the colors that were picked as one.
 function heapsOf(doc, list, seeds, limit) {
   const heaps = [], cells = new Map(), bySeed = new Map(), picks = seeds.map(({shape, reach}) => ({shape, reach, color: lab(colorOf(doc, shape))}));
@@ -222,11 +228,51 @@ function heapsOf(doc, list, seeds, limit) {
     if (pick && !bySeed.has(pick)) bySeed.set(pick, heap);
   }
   for (const h of heaps) { const i = h.findIndex(s => flat(stopsOf(doc, s))); if (i > 0) h.unshift(...h.splice(i, 1)); }      // a solid color leads if there is one
-  return heaps;
+  return limit ? reunited(doc, heaps) : heaps;
+}
+// Pieces of one gradient, cut apart by something in front of it, are one shape again.  A gradient is
+// carried on as far as the other piece reaches; they are one if no piece then looks any different.
+function reunited(doc, heaps) {
+  const out = [], ramps = [];
+  for (const heap of heaps) {
+    const [s] = heap, own = gradientOf(doc, s);
+    if (!own || inkOf(doc, s).fade || flat(stopsOf(doc, s))) { out.push(heap); continue; }
+    const looks = spot => labAt(own, alongOf(own, spot)), spots = heap.flatMap(p => spotsIn(doc, p, own)), labs = spots.map(looks);
+    const fits = one => spots.every((spot, i) => gap(labAt(one, alongOf(one, spot)), labs[i]) <= SAME)
+      && (one.kind === 'straight' || heap.every(({box: [l, t, r, b]}) => { const [x, y] = one.from; return x < l || x > r || y < t || y > b || gap(labAt(one, 0), looks(one.from)) <= SAME; }));
+    const home = ramps.find(ramp => {
+      if (ramp.gradient.kind !== own.kind || ramp.heap[0].alpha !== s.alpha) return false;
+      const one = carriedOn(ramp.gradient, own);
+      if (!fits(one) || (one !== ramp.gradient && !ramp.checks.every(check => check(one)))) return false;
+      ramp.gradient = one; return true;
+    });
+    if (home) { home.heap.push(...heap); home.checks.push(fits); if (home.gradient !== home.own) home.heap.paint = writeGradient(home.gradient); }
+    else { ramps.push({heap: [...heap], own, gradient: own, checks: [fits]}); out.push(ramps.at(-1).heap); }
+  }
+  return out;
+}
+const edges = new WeakMap();
+function edgeOf(doc, shape) {              // points all along the outline.  Every color of a straight gradient that is inside a shape also shows at its edge
+  let found = edges.get(shape); if (found) return found;
+  const {box} = shape, step = Math.max(box[2] - box[0], box[3] - box[1]) * FINE / 32 || 1; edges.set(shape, found = []);
+  for (const loop of shape.loops) for (const n of loop) {
+    const [ax, ay, bx, by, cx, cy, ex, ey] = points(doc, n), count = Math.ceil(Math.hypot(ex - ax, ey - ay) / step) || 1;
+    for (let i = 0; i < count; i++) {
+      const t = i / count, u = 1 - t, [p, q, r, s] = [u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3], line = bx === ax && by === ay && cx === ex && cy === ey;
+      found.push((line ? [ax + (ex - ax) * t, ay + (ey - ay) * t] : [p * ax + q * bx + r * cx + s * ex, p * ay + q * by + r * cy + s * ey]).map(v => v / FINE));
+    }
+  }
+  return found;
+}
+function spotsIn(doc, shape, {kind, from}) {   // where to compare two gradients.  A round one can hide its middle from the edge, so those are compared all over the box
+  const spots = [...edgeOf(doc, shape)], [l, t, r, b] = shape.box;
+  if (kind === 'round') { if (from[0] > l && from[0] < r && from[1] > t && from[1] < b) spots.push(from); for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) spots.push([l + (r - l) * i / 16, t + (b - t) * j / 16]); }
+  const step = Math.ceil(spots.length / 5);      // far from each other first, so what doesn't match is found out soon
+  return Array.from({length: step}, (_, i) => spots.filter((_, k) => k % step === i)).flat();
 }
 function tidy(doc, state, id, {seeds = [], limit = SAME} = {}) {   // inside a group, one color is one shape
   const heaps = heapsOf(doc, state.shapes.filter(s => s.group === id), seeds, limit);
-  return {...state, shapes: [...state.shapes.filter(s => s.group !== id), ...heaps.map(h => join(doc, h))]};
+  return {...state, shapes: [...state.shapes.filter(s => s.group !== id), ...heaps.map(h => h.paint ? {...join(doc, h), paint: h.paint} : join(doc, h))]};
 }
 function prune(state) {                    // groups left with nothing in them go
   const used = new Set(state.shapes.flatMap(s => chainOf(state, s.group))); return {...state, groups: state.groups.filter(g => used.has(g.id))};
@@ -259,9 +305,9 @@ export function ungroup(doc, state, list) {   // one level: subgroups move out, 
   for (const home of homes) { next = tidy(doc, next, home); for (const s of members(next, home)) out.add(s); }
   next = prune(next); return {state: next, picked: next.shapes.filter(s => out.has(s))};
 }
-export function recolor(doc, state, list, hex) {
-  const chosen = new Set(list), paint = short(hex), marked = new Set();
-  const inked = s => ({...s, paint, alpha: doc.fades[s.paint] ? Math.round(s.alpha * doc.fades[s.paint] * 100) / 100 : s.alpha});   // a fade becomes one color, as see-through as it was on average
+export function recolor(doc, state, list, ink) {   // ink: a hex color, or the text of a gradient
+  const chosen = new Set(list), paint = ink[0] === '#' ? short(ink) : ink, marked = new Set();
+  const inked = s => ({...s, paint, alpha: paint[0] === '#' && inkOf(doc, s)?.fade ? Math.round(s.alpha * inkOf(doc, s).fade * 100) / 100 : s.alpha});   // a fade becomes one color, as see-through as it was on average
   let next = {...state, shapes: state.shapes.map(s => {
     if (!chosen.has(s)) return s;
     const made = {...inked(s), parts: s.parts && s.parts.map(inked)}; marked.add(made); return made;
@@ -275,7 +321,7 @@ export function recolor(doc, state, list, hex) {
 export function remove(state, list) {
   const gone = new Set(list); return {state: prune({...state, cut: true, shapes: state.shapes.filter(s => !gone.has(s))}), picked: []};
 }
-export const hasGradient = (doc, list) => list.some(s => doc.fades[s.paint] || !flat(stopsOf(doc, s)));
+export const hasGradient = (doc, list) => list.some(s => inkOf(doc, s)?.fade || !flat(stopsOf(doc, s)));
 export const pieces = list => list.reduce((n, s) => n + (s.parts?.length || 1), 0);
 export const setHidden = (state, id, hidden) => ({...state, groups: state.groups.map(g => g.id === id ? {...g, hidden} : g)});
 export const rename = (state, id, name) => ({...state, groups: state.groups.map(g => g.id === id ? {...g, name} : g)});

@@ -3,6 +3,7 @@ import {
   canGroup,
   chainOf,
   colorOf,
+  gradientOf,
   group,
   hasGradient,
   inside,
@@ -15,7 +16,6 @@ import {
   sameColor,
   setHidden,
   shown,
-  stopsIn,
   ungroup,
   withGroups,
   writeSvg,
@@ -23,6 +23,7 @@ import {
   type EditState,
   type Shape,
 } from './edit.js';
+import { readGradient } from './gradient';
 
 // Four tiles as the tracer writes them: neighbors share an edge, once each way.
 //   red | blue      The edge between these two is a curve.
@@ -94,6 +95,20 @@ describe('selecting shapes', () => {
 
     expect(sameColor(doc, state, dark)).toHaveLength(1);
     expect(sameColor(doc, state, dark, 5)).toHaveLength(2);
+  });
+
+  it('finds a gradient by every color in it, not only its average', () => {
+    const read = readDoc(
+      TILES.replace(
+        '<defs>\n',
+        '<defs>\n<linearGradient id="g0" x1="0" y1="0" x2="10" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>\n',
+      )
+        .replace('#e00"', 'url(#g0)"')
+        .replace('#00e"', '#808080"'),
+    );
+    const [shaded, gray] = read.first.shapes;
+
+    expect(sameColor(read, read.first, gray, 30)).not.toContain(shaded);
   });
 
   it('finds those that lie in a box', () => {
@@ -204,6 +219,67 @@ describe('grouping shapes', () => {
       const seeds = [{ shape: gray, reach: 20 }];
 
       expect(group(read, read.first, [steep, gray], seeds).picked).toHaveLength(2);
+    });
+  });
+
+  describe('with pieces of one gradient', () => {
+    const line = (id: string, ends: string, from: string, to: string) =>
+      `<linearGradient id="${id}" ${ends} gradientUnits="userSpaceOnUse"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>\n`;
+    const ball = (id: string, x: number, y: number) =>
+      `<radialGradient id="${id}" cx="${x}" cy="${y}" r="5" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#00e"/></radialGradient>\n`;
+    /** Two of the tiles get a gradient each: the upper left one, and the lower right one. */
+    const withPieces = (...rows: [string, string]) =>
+      readDoc(
+        TILES.replace('<defs>\n', `<defs>\n${rows.join('')}`)
+          .replace('#e00"', 'url(#g0)"')
+          .replace('#0a0a0b"', 'url(#g1)"'),
+      );
+    const join = (read: Doc) => {
+      const [upper, , , lower] = read.first.shapes;
+      return group(read, read.first, [upper, lower]);
+    };
+
+    it('makes one shape with one gradient through all of them', () => {
+      const read = withPieces(
+        line('g0', 'x1="0" y1="0" x2="12.5" y2="0"', '#000', '#9f9f9f'),
+        line('g1', 'x1="10" y1="0" x2="20" y2="0"', '#808080', '#fff'),
+      );
+      const { picked } = join(read);
+
+      expect(picked).toHaveLength(1);
+      expect(gradientOf(read, picked[0])).toMatchObject({ from: [0, 0], to: [20, 0] });
+    });
+
+    it('makes one of them even if they were found the other way around', () => {
+      const read = withPieces(
+        line('g0', 'x1="0" y1="0" x2="12.5" y2="0"', '#000', '#9f9f9f'),
+        line('g1', 'x1="20" y1="0" x2="10" y2="0"', '#fff', '#808080'),
+      );
+
+      expect(join(read).picked).toHaveLength(1);
+    });
+
+    it('keeps two apart that only meet, and go on differently', () => {
+      const read = withPieces(
+        line('g0', 'x1="0" y1="0" x2="10" y2="0"', '#000', '#808080'),
+        line('g1', 'x1="10" y1="0" x2="20" y2="0"', '#808080', '#400000'),
+      );
+
+      expect(join(read).picked).toHaveLength(2);
+    });
+
+    it('keeps two balls apart, though their edges look the same', () => {
+      expect(join(withPieces(ball('g0', 5, 5), ball('g1', 15, 15))).picked).toHaveLength(2);
+    });
+
+    it('gives back what each of them had', () => {
+      const read = withPieces(
+        line('g0', 'x1="0" y1="0" x2="12.5" y2="0"', '#000', '#9f9f9f'),
+        line('g1', 'x1="10" y1="0" x2="20" y2="0"', '#808080', '#fff'),
+      );
+      const { state, picked } = join(read);
+
+      expect(paints(ungroup(read, state, picked).picked)).toEqual(['url(#g0)', 'url(#g1)']);
     });
   });
 
@@ -385,6 +461,42 @@ describe('recoloring', () => {
   });
 });
 
+describe('giving shapes a gradient', () => {
+  const MADE =
+    '<linearGradient x1="0" y1="0" x2="20" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#ff0000"/><stop offset="1" stop-color="#0000ff"/></linearGradient>';
+
+  it('writes it once, however many shapes have it', () => {
+    const { state } = recolor(doc, doc.first, [red, blue], MADE);
+    const svg = writeSvg(doc, state);
+
+    expect(svg.match(/<linearGradient id="g0" x1=/g)).toHaveLength(1);
+    expect(svg.match(/<path fill="url\(#g0\)"/g)).toHaveLength(2);
+  });
+
+  it('is read back as the same gradient', () => {
+    const svg = writeSvg(doc, recolor(doc, doc.first, [red], MADE).state);
+    const read = readDoc(svg);
+    const shape = read.first.shapes.find(({ paint }) => paint.startsWith('url'))!;
+
+    expect(gradientOf(read, shape)).toEqual(readGradient(MADE));
+  });
+
+  it('makes one shape of a group', () => {
+    const { state, picked } = group(doc, doc.first, [red, blue]);
+
+    expect(recolor(doc, state, picked, MADE).picked).toHaveLength(1);
+  });
+
+  it('never takes the name of a gradient or a group that is there', () => {
+    const { state, id } = group(doc, doc.first, [red]);
+    const named = rename(state, id!, 'g0');
+    const svg = writeSvg(doc, recolor(doc, named, [again(named, blue)], MADE).state);
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map(([, name]) => name);
+
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
 describe('removing shapes', () => {
   it('leaves a hole', () => {
     const { state } = remove(doc.first, [blue]);
@@ -444,7 +556,7 @@ describe('a round gradient of many colors', () => {
   });
 
   it('has all of its stops', () => {
-    expect(stopsIn(ROUND).map(({ at }) => at)).toEqual([0.5, 0.75, 1]);
+    expect(readGradient(ROUND).stops.map(({ at }) => at)).toEqual([0.5, 0.75, 1]);
     expect(hasGradient(doc, [shape])).toBe(true);
   });
 

@@ -1,18 +1,32 @@
+<script module lang="ts">
+  // Stays as it was left, in every project.
+  const tray = $state({ low: false });
+</script>
+
 <script lang="ts">
+  import IconButton from '$lib/components/primitives/actions/IconButton';
   import Button from '$lib/components/primitives/actions/Button';
   import Panel from '$lib/components/primitives/layout/Panel';
+  import { swipe } from '$lib/components/primitives/behavior/swipe';
   import Toast from '$lib/components/primitives/status/Toast';
+  import Card from '$lib/components/primitives/surfaces/Card';
   import EditTools from '$lib/components/site/edit/EditTools';
+  import GradientBar from '$lib/components/site/edit/GradientBar';
+  import GradientHandles from '$lib/components/site/edit/GradientHandles';
+  import GradientTools from '$lib/components/site/edit/GradientTools';
   import GroupList from '$lib/components/site/edit/GroupList';
   import InkPanel from '$lib/components/site/edit/InkPanel';
+  import InkSwatches from '$lib/components/site/edit/InkSwatches';
   import SelectionBar from '$lib/components/site/edit/SelectionBar';
   import StageLayer from '$lib/components/site/workspace/StageLayer';
   import StageNote from '$lib/components/site/workspace/StageNote';
   import type { Shape } from '$lib/editing/edit.js';
+  import { fillWith } from '$lib/picture/vector';
   import { links } from '$lib/router.svelte';
   import { plural } from '$lib/utils/format';
   import { isTouch } from '$lib/utils/platform';
   import { token } from '$lib/utils/tokens';
+  import { snug, wide } from '$lib/utils/viewport';
   import { pathOf, type Editor } from '$lib/workspace/editor.svelte';
   import type { Stage } from '$lib/workspace/stage.svelte';
   import type { Workspace } from '$lib/workspace/workspace.svelte';
@@ -27,6 +41,10 @@
   const vector = $derived(workspace.vector!);
   const before = $derived(workspace.traced!.shapes);
   const hasPicked = $derived(editor.picked.size > 0);
+  const { gradient } = $derived(editor);
+  /** Beside the tools if both fit; if not, with the other controls. */
+  const floating = $derived(stage.camera.stage.width >= snug());
+  const low = $derived(tray.low && !wide.current);
   const click = isTouch ? 'Tap' : 'Click';
   const hint = $derived(
     sampling
@@ -72,12 +90,23 @@
       }
     };
     if (hasPicked) {
-      pen.fillStyle = editor.tint ?? fill;
-      pen.fill(pickedPath);
-      if (editor.tint) outline(pickedPath, [1.5, editor.tint]);
+      const { trial } = editor;
+      if (gradient) {
+        // Its colors are being judged, so nothing is laid over them.
+        if (trial) {
+          if (gradient.stops.some((stop) => stop.opacity < 1)) {
+            pen.globalCompositeOperation = 'destination-out';
+            fillWith(pen, pickedPath, halo);
+            pen.globalCompositeOperation = 'source-over';
+          }
+          fillWith(pen, pickedPath, gradient);
+        }
+      } else fillWith(pen, pickedPath, trial ?? fill);
+      if (trial && !gradient) outline(pickedPath, [1.5, trial]);
       else outline(pickedPath, [5, halo], [2.5, line]);
     }
-    if (editor.offered.length) {
+    // What is selected already needs no hint, and its colors stay as they are.
+    if (editor.offered.some((shape) => !editor.picked.has(shape))) {
       pen.fillStyle = fill;
       pen.fill(offeredPath);
       outline(offeredPath, [3.5, halo], [1.5, line]);
@@ -91,7 +120,9 @@
       sampling,
       overlay,
       onpick: (point, how, again) => {
-        editor.pick(point.x, point.y, how, again);
+        // Fingers have no Escape key: a tap beside everything lets go of it.
+        if (isTouch && !editor.shapeAt(point.x, point.y)) editor.selectNone();
+        else editor.pick(point.x, point.y, how, again);
       },
       onbox: (a, b, how) => {
         editor.pickBox(
@@ -105,8 +136,7 @@
       },
       onsample: (hex) => {
         sampling = false;
-        editor.keepColor(hex);
-        editor.paint(hex);
+        editor.useColor(hex);
       },
     });
   });
@@ -131,12 +161,8 @@
         backspace: editor.remove,
         escape: sampling ? () => (sampling = false) : editor.selectNone,
       }[key];
-      const ink = /^[1-9]$/.test(key) && hasPicked && workspace.inks[Number(key) - 1];
-      if (ink) {
-        run = () => {
-          editor.paint(ink);
-        };
-      }
+      const ink = /^[1-9]$/.test(key) && editor.inks[Number(key) - 1];
+      if (ink) run = () => editor.use(ink);
       if (key === ' ' && !target.closest('button, a, input')) run = () => (spaceHeld = true);
     }
     if (!run) return;
@@ -151,24 +177,75 @@
   onblur={() => (spaceHeld = false)}
 />
 
+{#snippet fold(icon: 'raise' | 'down', label: string)}
+  {#if !wide.current}
+    <IconButton
+      {icon}
+      {label}
+      variant="soft"
+      tip="none"
+      aria-expanded={!low}
+      onclick={() => (tray.low = !low)}
+    />
+  {/if}
+{/snippet}
+
 <StageLayer camera={stage.camera}>
-  {#snippet top()}<EditTools {editor} exact={vector.limited} />{/snippet}
+  {#if gradient && !sampling && editor.tool !== 'hand'}
+    <GradientHandles
+      camera={stage.camera}
+      units={vector.width}
+      {gradient}
+      stop={editor.stop}
+      onpick={(index) => editor.pickStop(index)}
+      ontry={(next) => editor.tryGradient(next)}
+      onsettle={() => editor.settle()}
+    />
+  {/if}
+  {#snippet top()}
+    <EditTools {editor} exact={vector.limited} />
+    {#if gradient && floating}
+      <div class="floating">
+        <Card role="toolbar" aria-label="Gradient"><GradientTools {editor} {gradient} /></Card>
+      </div>
+    {/if}
+  {/snippet}
   {#snippet bottom()}
     {#if editor.note}<div class="said"><Toast>{editor.note}</Toast></div>{/if}
     {#if hasPicked && !sampling}<SelectionBar {editor} />{:else}<StageNote>{hint}</StageNote>{/if}
   {/snippet}
 </StageLayer>
 
-<Panel label="Shapes" onlyWide>
+{#snippet line()}
+  <div class="line" {@attach swipe((way) => (tray.low = way === 'down'))}>
+    {#if gradient}
+      <GradientBar
+        {gradient}
+        stop={editor.stop}
+        onpick={(index) => editor.pickStop(index)}
+        ontry={(next) => editor.tryGradient(next)}
+        onset={(next) => editor.setGradient(next)}
+        onsettle={() => editor.settle()}
+      />
+    {:else}
+      <InkSwatches {editor} line />
+    {/if}
+    {@render fold('raise', 'Show colors and groups')}
+  </div>
+{/snippet}
+
+<Panel label="Shapes" onlyWide line={low ? line : null}>
+  {#if gradient && !floating}
+    <div class="docked"><GradientTools {editor} {gradient} stacked /></div>
+  {/if}
   <InkPanel
     {editor}
     {sampling}
-    inks={workspace.inks}
     onsample={() => (sampling = !sampling)}
-    onpick={(hex) => {
-      editor.paint(hex);
-    }}
-  />
+    grip={wide.current ? undefined : swipe((way) => (tray.low = way === 'down'))}
+  >
+    {#snippet control()}{@render fold('down', 'Hide colors and groups')}{/snippet}
+  </InkPanel>
   <GroupList {editor} />
   {#snippet facts()}
     <span>{plural(vector.shapes, 'shape')}</span>
@@ -180,6 +257,29 @@
 </Panel>
 
 <style lang="scss">
+  @use 'lib/components/primitives/root' as root;
+
+  .floating {
+    @include root.enter;
+
+    flex: 0 1 31rem;
+    min-inline-size: 0;
+  }
+
+  .docked {
+    padding: var(--token-reference-spacing-3) var(--token-reference-spacing-6)
+      var(--token-reference-spacing-2);
+    border-block-end: 1px solid var(--token-theme-color-border-default);
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--token-reference-spacing-4);
+    touch-action: pan-x;
+  }
+
   // Just above whatever is in the band, without pushing it.
   .said {
     position: absolute;

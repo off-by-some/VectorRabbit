@@ -1,7 +1,10 @@
 // The same queries, for TypeScript. See lib/utils/viewport.ts.
+@use 'sass:map';
 @use 'sass:string';
 @use './environments';
 
 :export {
+  wide: string.unquote(environments.query(wide));
   roomy: string.unquote(environments.query(roomy));
+  snug: map.get(environments.$stage-widths, snug);
 }
