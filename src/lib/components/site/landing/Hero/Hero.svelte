@@ -23,11 +23,10 @@
     @include root.band;
 
     display: grid;
-    grid-template-columns: var(--token-feature-landing-columns);
-    align-items: center;
+    grid-template-columns: var(--token-feature-landing-hero);
     justify-items: var(--token-feature-landing-align);
     gap: var(--token-feature-landing-gap);
-    padding-block: var(--token-reference-spacing-6);
+    padding-block: var(--token-reference-spacing-5) var(--token-reference-spacing-6);
     background: var(--token-theme-color-surface-brand);
     color: var(--token-theme-color-text-on-brand);
     text-align: var(--token-feature-landing-align);
@@ -36,6 +35,8 @@
   .hero__words {
     display: grid;
     justify-items: var(--token-feature-landing-align);
+    // The headline starts level with the card, and the last line ends level with it.
+    align-content: space-between;
     gap: var(--token-reference-spacing-6);
   }
 
@@ -52,6 +53,25 @@
 
   .hero__action {
     inline-size: min(100%, var(--token-feature-landing-chooser));
+  }
+
+  @include environments.when(spread) {
+    // Boxes end where the letters do, so the words start and end level with the card.
+    .hero__words :global(h1),
+    p {
+      text-box: trim-both cap alphabetic;
+    }
+
+    // Large letters carry space on their left. Without it, they start where the text does.
+    .hero__words :global(h1) {
+      margin-inline-start: -0.035em;
+      line-height: 0.88;
+    }
+
+    // Two lines, which keeps the card the taller of the two.
+    p {
+      max-inline-size: 34em;
+    }
   }
 
   @include environments.when(low) {

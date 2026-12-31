@@ -59,8 +59,15 @@ std::vector<Paint> to_paint(const std::vector<Rgb> &colors) {
 Segmentation segment(const Layers &layers, Size size, const std::vector<Ink> &inks,
                      std::vector<i32> labels, const SegmentationOptions &options) {
   std::vector<Lab> lab = to_lab(layers.image);
-  Noise noise = measure_noise(lab, size, options.zoom, options.kind);
-  const Evidence evidence{size, layers.image, lab, noise.loudness, lookout(options.zoom > 1.5)};
+  const Grain &grain = options.grain;
+  Noise noise = measure_noise(lab, layers.image, size, options.zoom, options.kind, grain);
+  std::vector<Rgb> grained;
+  if (grain) {
+    grained.reserve(layers.image.size());
+    for (const Rgb &color : layers.image) grained.push_back(grain.measure(color));
+  }
+  const Evidence evidence{size,  layers.image, lab, noise.loudness, lookout(options.zoom > 1.5),
+                          grain, grained};
   const f64 price = BORDER_PRICE * options.zoom / (options.detail * options.detail);
   // Paint drifts a little within one shape. In a photo that can be all there is to see.
   const f64 noticeable = options.kind == PictureKind::Photo ? 0 : JUST_NOTICEABLE / options.detail;

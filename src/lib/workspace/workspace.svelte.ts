@@ -85,11 +85,13 @@ export class Workspace {
     this.picture = picture;
   }
 
-  static async create(file: File) {
+  /** Opens a new picture. Its kind is a guess, unless we know better. */
+  static async create(file: File, kind?: Kind) {
     const picture = await readPicture(file);
     const workspace = new Workspace(newId(), picture);
     workspace.name = withoutExtension(file.name) || 'Picture';
     workspace.settings = { ...workspace.settings, palette: workspace.#suggest(FIRST_COUNT) };
+    if (kind && kind !== picture.kind) workspace.settings.kind = kind;
     workspace.#newPicture = file;
     void keepStorage();
     await workspace.save();

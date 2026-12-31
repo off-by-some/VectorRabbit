@@ -13,6 +13,9 @@ constexpr f32 EDGE_CONTRAST = 20, FLAT_PART = .35f;
 constexpr std::size_t SAMPLE_EVERY = 7, ENOUGH_SAMPLES = 100;
 // A range of values is about three times their spread.
 constexpr f64 RANGE_TO_SPREAD = 3;
+// How far apart grain alone moves the colors near a pixel, for its spread in one channel. That is
+// 6 most of the time, and more than this for one pixel in a hundred.
+constexpr f64 GRAIN_RANGE = 8;
 
 // Sliding maximum over 2 * reach + 1 pixels, along both axes (van Herk): blocks of that length keep
 // their running maximum from either end, and any window is the end of one block and the start of the next.
@@ -59,12 +62,19 @@ std::vector<f32> contrast(const std::vector<Lab> &image, Size size, f64 distance
 
 }  // namespace
 
-Noise measure_noise(const std::vector<Lab> &image, Size size, f64 zoom, PictureKind kind) {
+Noise measure_noise(const std::vector<Lab> &image, const std::vector<Rgb> &rgb, Size size, f64 zoom,
+                    PictureKind kind, const Grain &grain) {
   std::vector<f32> far = contrast(image, size, FAR * zoom), samples;
   {
     std::vector<f32> near = contrast(image, size, NEAR * zoom);
     for (std::size_t p = 0; p < image.size(); p += SAMPLE_EVERY) {
-      if (far[p] > EDGE_CONTRAST && near[p] < FLAT_PART * far[p]) samples.push_back(near[p] / far[p]);
+      if (far[p] <= EDGE_CONTRAST || near[p] >= FLAT_PART * far[p]) continue;
+      f32 rings = near[p];
+      if (grain) {
+        const f64 rest = rings * rings - GRAIN_RANGE * GRAIN_RANGE * grain.loudness(rgb[p]);
+        rings = static_cast<f32>(std::sqrt(std::max(rest, 0.)));
+      }
+      samples.push_back(rings / far[p]);
     }
   }
 

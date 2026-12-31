@@ -9,6 +9,7 @@
 #include "outlines/outlines.hpp"
 #include "progress.hpp"
 #include "rendering/rendering.hpp"
+#include "segmentation/grain.hpp"
 #include "segmentation/segmentation.hpp"
 #include "svg/svg.hpp"
 
@@ -63,12 +64,16 @@ Traced trace(Request request) {
   Layers original = split_layers(request.pixels);
   std::vector<std::uint8_t>().swap(request.pixels);
   Layers work = resize_layers(original, request.size, work_size);
+  // Grain is a part of the picture. In a photo it cannot be told from texture.
+  const Grain grain = request.kind == PictureKind::Photo ? Grain{}
+                      : zoom < 1 ? measure_grain(work.image, work_size, zoom)
+                                 : measure_grain(original.image, request.size, zoom);
   if (zoom < 1) original = {};  // too large to work with
   const bool see_through = !work.opacity.empty();
 
   const std::vector<Ink> inks = read_palette(request.palette);
   Segmentation segmentation = segment(work, work_size, inks, std::move(request.labels),
-                                      {zoom, request.detail, request.kind});
+                                      {zoom, request.detail, request.kind, grain});
   const Regions &regions = segmentation.regions;
   const Size size = zoom < 1 ? work_size : request.size;
   Shading blended = inks.empty() ? blend_bands(segmentation, work, work_size,

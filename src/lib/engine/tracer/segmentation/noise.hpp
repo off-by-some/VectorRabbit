@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "geometry.hpp"
+#include "grain.hpp"
 #include "picture/picture.hpp"
 
 struct Noise {
@@ -13,4 +14,6 @@ struct Noise {
 
 // Measured on the picture itself, where it is flat but close to an edge. A clean picture measures
 // zero, and then nothing in the tracer behaves differently. `zoom` is how much it was enlarged.
-Noise measure_noise(const std::vector<Lab> &image, Size size, f64 zoom, PictureKind kind);
+// `rgb` is the same picture, to leave out what is only its grain.
+Noise measure_noise(const std::vector<Lab> &image, const std::vector<Rgb> &rgb, Size size, f64 zoom,
+                    PictureKind kind, const Grain &grain);

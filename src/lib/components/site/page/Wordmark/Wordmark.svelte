@@ -27,6 +27,19 @@
     letter-spacing: var(--token-reference-typography-letter-spacing-tight);
   }
 
+  // He tilts his head at you.
+  .wordmark :global(svg) {
+    transform-origin: 50% 80%;
+    transition: transform var(--token-reference-motion-duration-normal)
+      var(--token-reference-motion-easing-spring);
+  }
+
+  @media (hover: hover) {
+    .wordmark:hover :global(svg) {
+      transform: rotate(-8deg);
+    }
+  }
+
   span {
     block-size: 2.2em;
     aspect-ratio: 610 / 810;

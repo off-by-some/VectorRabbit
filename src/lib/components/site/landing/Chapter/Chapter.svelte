@@ -43,6 +43,7 @@
     grid-template-columns: var(--token-feature-landing-columns);
     justify-items: var(--token-feature-landing-align);
     gap: var(--token-feature-landing-row) var(--token-feature-landing-gap);
+    min-block-size: var(--token-feature-landing-chapter);
     padding-block: var(--token-feature-landing-space);
     background: var(--token-theme-color-surface-raised);
     text-align: var(--token-feature-landing-align);

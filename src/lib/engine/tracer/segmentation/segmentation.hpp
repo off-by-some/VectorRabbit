@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "geometry.hpp"
+#include "grain.hpp"
 #include "picture/picture.hpp"
 
 // Every pixel belongs to one region, and every region is one connected shape.
@@ -30,6 +31,7 @@ struct SegmentationOptions {
   f64 zoom;    // how much the picture was enlarged before
   f64 detail;  // 1 is normal, and more finds smaller and fainter shapes
   PictureKind kind;
+  Grain grain;
 };
 
 struct Segmentation {

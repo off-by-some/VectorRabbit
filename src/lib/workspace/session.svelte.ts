@@ -1,6 +1,7 @@
 import { pickFile } from '$lib/components/primitives/behavior/pick-file';
 import { notices } from '$lib/notices.svelte';
 import { samplePicture, type SampleName } from '$lib/picture/samples';
+import type { Kind } from '$lib/projects/types';
 import { links, router } from '$lib/router.svelte';
 import { Workspace } from './workspace.svelte';
 
@@ -14,10 +15,10 @@ class Session {
     this.workspace = workspace;
   }
 
-  start = async (file: File) => {
+  start = async (file: File, kind?: Kind) => {
     const turn = ++this.#turn;
     try {
-      const workspace = await Workspace.create(file);
+      const workspace = await Workspace.create(file, kind);
       if (turn !== this.#turn) return;
       this.#swap(workspace);
       router.go(links.work(workspace.id, 'trace'));
@@ -31,7 +32,7 @@ class Session {
     if (file) await this.start(file);
   };
   trySample = async (name: SampleName) => {
-    await this.start(await samplePicture(name));
+    await this.start(await samplePicture(name), 'artwork');
   };
 
   /** Follows the address: opens the project it names, or closes the one that is open. */

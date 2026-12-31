@@ -4,6 +4,7 @@
 #include <span>
 #include <vector>
 
+#include "grain.hpp"
 #include "segmentation.hpp"
 
 struct Borders {  // between neighboring regions, the lower one first
@@ -31,6 +32,8 @@ struct Evidence {
   const std::vector<Lab> &lab;
   const std::vector<f32> &loudness;
   Lookout lookout;
+  const Grain &grain;
+  const std::vector<Rgb> &grained;  // the picture in units of grain, or empty if it has none
 };
 
 // `price` is what one pixel of border costs, in squared color difference. Neighbors that differ by

@@ -130,6 +130,7 @@ enum class Patience {
 
 struct MergePlan {
   std::vector<f64> prices;
+  f64 last_price;  // what those lead up to, here or in a later plan
   f64 progress_from, progress_to;
   Patience patience = Patience::UntilSlow;
   // Not before the last pass, because at first every region is one pixel.
@@ -146,6 +147,8 @@ void merge_regions(const Evidence &evidence, Regions &regions, const MergePlan &
   Borders borders = find_borders(evidence.size, regions);
   std::vector<f32> area = region_means(regions, evidence.lab).area;
   std::vector<Lab> color = quiet_colors(evidence, regions);
+  std::vector<Rgb> grained;
+  if (evidence.grain) grained = region_means(regions, evidence.grained).color;
   Voices voices = hear(evidence, regions);
   i32 count = regions.count;
   std::vector<i32> merged_into(count);
@@ -158,6 +161,8 @@ void merge_regions(const Evidence &evidence, Regions &regions, const MergePlan &
     partner.assign(count, -1);
     least.assign(count, 1.f);
     const f32 per_price = 1 / price;
+    const f32 per_grain_price =
+        evidence.grain ? plan.last_price / (price * evidence.grain.price) : 0;
     auto offer = [&](i32 to, i32 other, f32 cost) {
       // Between equals the closest number wins, so that both sides make the same choice.
       bool closer = cost == least[to] && partner[to] >= 0 && (other ^ to) < (partner[to] ^ to);
@@ -175,6 +180,12 @@ void merge_regions(const Evidence &evidence, Regions &regions, const MergePlan &
                             say_a * say_b / (say_a + say_b));
       f32 region_price = REGION_PRICE + plan.speck_price / std::min(a, b);
       f32 cost = difference * weight * per_price / (borders.length[q] + region_price);
+      // Whatever the eye makes of it, what grain could have done alone is no shape.
+      if (evidence.grain) {
+        f32 grain_cost = squared_distance(grained[i], grained[j]) * a * b / (a + b) *
+                         per_grain_price / (borders.length[q] + REGION_PRICE);
+        cost = std::min(cost, grain_cost);
+      }
       // The most alike go first, so that a slow gradient is not swallowed step by step.
       if (difference < plan.unseen) cost = std::min(cost, difference / static_cast<f32>(plan.unseen));
       offer(i, j, cost);
@@ -194,6 +205,12 @@ void merge_regions(const Evidence &evidence, Regions &regions, const MergePlan &
         voices.say[into] = a + b;
         voices.loudness[into] = (voices.loudness[into] * area[into] + voices.loudness[i] * area[i]) /
                                 (area[into] + area[i]);
+        if (evidence.grain) {
+          f32 share = area[i] / (area[into] + area[i]);
+          for (int c = 0; c < CHANNELS; c++) {
+            grained[into][c] += share * (grained[i][c] - grained[into][c]);
+          }
+        }
         area[into] += area[i];
         for (int c = 0; c < CHANNELS; c++) color[into][c] += part * (color[i][c] - color[into][c]);
         merged++;
@@ -203,6 +220,7 @@ void merge_regions(const Evidence &evidence, Regions &regions, const MergePlan &
         voices.say[to] = voices.say[i];
         voices.loudness[to] = voices.loudness[i];
         color[to] = color[i];
+        if (evidence.grain) grained[to] = grained[i];
       }
     }
     count = kept;
@@ -287,8 +305,12 @@ void fill_unlabeled(const Evidence &evidence, Regions &regions, const std::vecto
   }
 }
 
+struct BlendError {
+  f32 seen, grained;  // in CIELAB, and in units of grain
+};
+
 // The least error a pixel would have if it were only a blend of two larger regions nearby.
-f32 error_as_blend(const Evidence &evidence, const Regions &regions, int x, int y,
+BlendError error_as_blend(const Evidence &evidence, const Regions &regions, int x, int y,
                    const RegionMeans<Srgb> &means) {
   constexpr int MOST_NEARBY = 21;  // more than the pixels in a disc of the widest reach
   const std::size_t p = evidence.size.at(x, y);
@@ -306,7 +328,7 @@ f32 error_as_blend(const Evidence &evidence, const Regions &regions, int x, int 
     }
   }
 
-  f32 least = 1e6f;
+  BlendError least = {1e6f, 1e6f};
   for (int i = 0; i < count; i++) {
     for (int j = i; j < count; j++) {
       if (j == i && count > 1) continue;  // a pair already includes either color on its own
@@ -320,7 +342,11 @@ f32 error_as_blend(const Evidence &evidence, const Regions &regions, int x, int 
       f32 part = whole > 0 ? clamp(along / whole, 0.f, 1.f) : 0;
       Rgb blend;
       for (int c = 0; c < CHANNELS; c++) blend[c] = a[c] + part * (b[c] - a[c]);
-      least = std::min(least, squared_distance(evidence.lab[p], to_lab(blend)));
+      least.seen = std::min(least.seen, squared_distance(evidence.lab[p], to_lab(blend)));
+      if (evidence.grain) {
+        least.grained = std::min(
+            least.grained, squared_distance(evidence.grained[p], evidence.grain.measure(blend)));
+      }
     }
   }
   return least;
@@ -355,15 +381,22 @@ void dissolve_blends(const Evidence &evidence, Regions &regions, f64 price) {
     }
     if (!any) return;
 
-    std::vector<f64> gain(regions.count);  // how much better the shape explains its pixels
+    // How much better the shape explains its pixels, to the eye and in units of grain.
+    std::vector<f64> gain(regions.count), grain_gain(regions.count);
     for (int y = 0; y < size.height; y++) {
       for (int x = 0; x < size.width; x++) {
         std::size_t p = size.at(x, y);
         i32 region = regions.label[p];
         if (!thin[region]) continue;
         f32 as_shape = squared_distance(evidence.lab[p], means.color[region]);
-        f32 as_blend = error_as_blend(evidence, regions, x, y, rgb_means);
-        gain[region] += proof(as_blend, evidence.loudness[p]) - proof(as_shape, evidence.loudness[p]);
+        BlendError as_blend = error_as_blend(evidence, regions, x, y, rgb_means);
+        gain[region] +=
+            proof(as_blend.seen, evidence.loudness[p]) - proof(as_shape, evidence.loudness[p]);
+        if (evidence.grain) {
+          grain_gain[region] +=
+              as_blend.grained - squared_distance(evidence.grained[p],
+                                                  evidence.grain.measure(rgb_means.color[region]));
+        }
       }
     }
 
@@ -372,7 +405,10 @@ void dissolve_blends(const Evidence &evidence, Regions &regions, f64 price) {
     Mask dissolved(regions.count);
     any = false;
     for (i32 i = 0; i < regions.count; i++) {
-      if (i == largest || !thin[i] || gain[i] > price * (perimeter[i] / 2 + REGION_PRICE)) continue;
+      const f64 border = perimeter[i] / 2 + REGION_PRICE;
+      const bool earned = gain[i] > price * border &&
+                          (!evidence.grain || grain_gain[i] > evidence.grain.price * border);
+      if (i == largest || !thin[i] || earned) continue;
       dissolved[i] = 1;
       any = true;
     }
@@ -391,6 +427,8 @@ void dissolve_blends(const Evidence &evidence, Regions &regions, f64 price) {
 // The price of a border around one pixel, in squared color difference, if none of the pixels
 // around it belonged to its region.
 constexpr f32 PIXEL_BORDER_PRICE = 90;
+// The same for grain, compared to its own price.
+constexpr f32 PIXEL_BORDER_PART = 90 / 37.f;
 constexpr f32 CONTRAST_PRICE = 0.2f;  // with fixed colors: per squared difference between them
 constexpr int IMPROVE_PASSES = 25, MEASURE_EVERY = 5;
 constexpr std::size_t FEW_MOVES = 50;  // when only this many pixels still move, nobody sees it
@@ -481,6 +519,11 @@ void improve_borders(const Evidence &evidence, Regions &regions, const std::vect
   const int radius = evidence.lookout.disc_radius();
   std::vector<i32> &label = regions.label;
   std::vector<Lab> measured;
+  // With fixed colors there is nothing to invent.
+  const bool grain = evidence.grain && !fixed;
+  std::vector<Rgb> grained;
+  const f32 per_grain_price =
+      grain ? PIXEL_BORDER_PRICE / (PIXEL_BORDER_PART * evidence.grain.price) : 0;
   const std::vector<Lab> &color = fixed ? *fixed : measured;
   Mask changed_nearby(label.size(), 1);
 
@@ -521,6 +564,10 @@ void improve_borders(const Evidence &evidence, Regions &regions, const std::vect
     i32 best = own;
     for (int i = 0; i < count; i++) {
       f32 error = proof(squared_distance(evidence.lab[p], color[choices[i]]), evidence.loudness[p]);
+      if (grain) {
+        error = std::min(error, per_grain_price * squared_distance(evidence.grained[p],
+                                                                   grained[choices[i]]));
+      }
       f32 cost = error + border_price * (1.f - static_cast<f32>(same[i]) / total);
       if (cost < least) {
         least = cost;
@@ -535,6 +582,7 @@ void improve_borders(const Evidence &evidence, Regions &regions, const std::vect
     report(Stage::FindingShapes, 0.8 + 0.1 * pass / IMPROVE_PASSES);
     if (!fixed && pass % MEASURE_EVERY == 0) {
       measured = quiet_colors(evidence, regions);
+      if (grain) grained = region_means(regions, evidence.grained).color;
       std::fill(changed_nearby.begin(), changed_nearby.end(), 1);
     }
 
@@ -568,14 +616,14 @@ Regions find_regions(const Evidence &evidence, f64 price, f64 unseen) {
                   static_cast<i32>(evidence.size.pixels())};
   std::iota(regions.label.begin(), regions.label.end(), 0);
 
-  merge_regions(evidence, regions, {rising_prices(price / 4096, price / 8, 10), 0, 0.55});
+  merge_regions(evidence, regions, {rising_prices(price / 4096, price / 8, 10), price, 0, 0.55});
   dissolve_blends(evidence, regions, price);
-  merge_regions(evidence, regions, {rising_prices(price / 6, price, 6), 0.65, 0.7});
+  merge_regions(evidence, regions, {rising_prices(price / 6, price, 6), price, 0.65, 0.7});
   dissolve_blends(evidence, regions, price);
   improve_borders(evidence, regions);
   separate_shapes(evidence.size, regions);
   dissolve_blends(evidence, regions, price);
-  merge_regions(evidence, regions, {{price}, 0.95, 1, Patience::UntilDone,
+  merge_regions(evidence, regions, {{price}, price, 0.95, 1, Patience::UntilDone,
                                     evidence.lookout.speck_price, unseen});
   separate_shapes(evidence.size, regions);
   return regions;

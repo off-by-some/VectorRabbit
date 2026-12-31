@@ -154,10 +154,14 @@ $feature: (
   landing: (
     align: center,
     columns: minmax(0, 1fr),
+    // The first screen's own: big words, and a card that is no wider than it needs.
+    hero: minmax(0, 1fr),
     gap: 1.75rem,
     // Above and below every chapter, and between what is in it.
     space: clamp(3.5rem, 9vw, 5.25rem),
     row: clamp(1.5rem, 4vw, 2.5rem),
+    // Every chapter is at least this tall, so that they come by at a steady pace.
+    chapter: 0,
     // Cards beside the pictures.
     tool: 30rem,
     laptop: clamp(11.875rem, 30vw, 16.25rem),

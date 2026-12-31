@@ -61,6 +61,22 @@ describe('finding the shapes in a picture', () => {
     });
   });
 
+  // Wobbly outlines are made of many short pieces: these took nearly twice as many.
+  it.each([
+    ['rocket', 900],
+    ['toucan', 850],
+    ['cupcake', 950],
+    ['sailboat', 600],
+  ])('draws the %s in long lines and curves', async (name, most) => {
+    const { svg } = await trace(drawing(name, 480));
+
+    let pieces = 0;
+    for (const [, command, numbers] of svg.matchAll(/([lc])([-\d. ]+)/g)) {
+      pieces += numbers.match(/-?[\d.]+/g)!.length / (command === 'l' ? 2 : 6);
+    }
+    expect(pieces).toBeLessThan(most);
+  });
+
   it('leaves next to no crumbs in a large clean drawing', async () => {
     const { svg } = await trace(drawing('rabbit', 750));
 

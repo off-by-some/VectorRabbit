@@ -1,47 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1648 400">
-  <!-- Two hills, a sun and the plants, standing on the ground at y=352. It repeats every
-       1648, so nothing may stick out past either side. Keep 700 to 920 clear: the rabbit
-       starts there. After a change, run `npm run generate:meadow` for the pixel version. -->
-  <defs>
-    <g id="meadow-tree"><path style="fill:var(--token-theme-color-art-ink)" d="M-7 0V-170H7V0Z"/><path fill="currentColor" d="M-68 -180a68 68 0 1 0 136 0a68 68 0 1 0 -136 0Z"/></g>
-    <g id="meadow-fruit"><path fill="currentColor" d="M-31 -194a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM7 -210a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM15 -166a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM-15 -158a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"/></g>
-    <g id="meadow-tulip"><path style="fill:var(--token-theme-color-art-ink)" d="M-4 0V-70H4V0ZM0-6C6-34 26-40 38-42C36-20 22-6 0-6Z"/><path fill="currentColor" d="M-24-104l12 14l12-18l12 18l12-14v24a24 24 0 0 1-48 0Z"/></g>
-    <g id="meadow-mushroom"><path style="fill:var(--token-theme-color-art-paper)" d="M-14 0V-44H14V0Z"/><path fill="currentColor" d="M-50-40a50 46 0 0 1 100 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-30 -54a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-3 -68a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM22 -52a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/></g>
-    <g id="meadow-apple"><path fill="currentColor" d="M-30 -20a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM-10 -20a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M-2-52h4v18h-4ZM2-44q4-18 24-18q-2 18-24 18Z"/></g>
-    <g id="meadow-flower"><path style="fill:var(--token-theme-color-art-paper)" d="M-16 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM0 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-8 -8a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM-8 8a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/><path style="fill:var(--token-theme-color-art-accent-soft)" d="M-5.5 0a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0Z"/></g>
-    <g id="meadow-cloud"><path style="fill:var(--token-theme-color-art-paper)" d="M-80 0a30 30 0 0 1 28-32a42 42 0 0 1 80-8a27 27 0 0 1 36 40Z"/></g>
-    <g id="meadow-bird"><path style="fill:var(--token-theme-color-art-paper)" d="M-58 0h84a30 30 0 0 1-60 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-34 0a34 38 0 0 0 68 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M6 -8a20 20 0 1 0 40 0a20 20 0 1 0 -40 0Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M44-14l20 8l-20 8Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M26.4 -12a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z"/></g>
-    <g id="meadow-house"><path style="fill:var(--token-theme-color-art-paper)" d="M-62-104H62V0H-62Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M-84-100L0-176L84-100Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M-20 0v-46a20 20 0 0 1 40 0V0ZM-11 -124a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"/></g>
-  </defs>
-  <path style="fill:var(--token-theme-color-art-hill)" d="M190 352a210 210 0 0 1 420 0ZM1040 352a270 270 0 0 1 540 0Z"/>
-  <path style="fill:var(--token-theme-color-art-gold)" d="M956 96a54 54 0 1 0 108 0a54 54 0 1 0 -108 0Z"/>
-  <use href="#meadow-cloud" transform="translate(200 104)"/>
-  <use href="#meadow-cloud" transform="translate(690 72) scale(0.65)"/>
-  <use href="#meadow-cloud" transform="translate(1360 92) scale(0.8)"/>
-  <use href="#meadow-tree" transform="translate(76 352) scale(0.92)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-tulip" transform="translate(166 352)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-tulip" transform="translate(220 352) scale(0.78)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-tree" transform="translate(310 352) scale(1.06)" style="color:var(--token-theme-color-art-ink)"/>
-  <use href="#meadow-fruit" transform="translate(310 352) scale(1.06)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-mushroom" transform="translate(446 352)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-apple" transform="translate(540 352)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-tulip" transform="translate(612 352) scale(1.14)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-tulip" transform="translate(666 352) scale(0.88)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-bird" transform="translate(580 186)"/>
-  <use href="#meadow-apple" transform="translate(984 352)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-tulip" transform="translate(1052 352) scale(1.04)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-tree" transform="translate(1160 352) scale(1.09)" style="color:var(--token-theme-color-art-ink)"/>
-  <use href="#meadow-fruit" transform="translate(1160 352) scale(1.09)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-mushroom" transform="translate(1272 352) scale(0.8)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-house" transform="translate(1402 352)"/>
-  <use href="#meadow-tulip" transform="translate(1512 352) scale(0.94)" style="color:var(--token-theme-color-art-paper)"/>
-  <use href="#meadow-tree" transform="translate(1572 352) scale(0.94)" style="color:var(--token-theme-color-art-gold)"/>
-  <use href="#meadow-bird" transform="translate(1236 110) scale(0.75)"/>
-  <use href="#meadow-flower" transform="translate(100 377)"/>
-  <use href="#meadow-flower" transform="translate(370 377)"/>
-  <use href="#meadow-flower" transform="translate(640 377)"/>
-  <use href="#meadow-flower" transform="translate(910 377)"/>
-  <use href="#meadow-flower" transform="translate(1180 377)"/>
-  <use href="#meadow-flower" transform="translate(1450 377)"/>
-  <path style="fill:var(--token-theme-color-art-gold)" d="M229 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM499 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM769 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1039 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1309 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM1579 377a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/>
+<!-- Everything stands on the ground at y=352 and keeps to a grid of 16, which is also one big
+     pixel. Plants have an ink stem drawn through their leaves, and the rabbit is the only large
+     dark shape. It repeats every 1648, so nothing may stick out past either side. Keep 700 to
+     920 clear: the rabbit starts there. After a change, run `npm run generate:meadow`.
+     Plants lean by --bend-x, where x is where they stand: see src/lib/landing/breeze.ts. -->
+<defs>
+<g id="meadow-oak"><path style="fill:var(--token-theme-color-art-gold)" d="M-64 -160a48 48 0 0 1 16 -84a48 48 0 0 1 96 0a48 48 0 0 1 16 84a40 40 0 0 1 -40 56h-48a40 40 0 0 1 -40 -56Z"/><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="8" d="M0 0V-240M0 -128l-32 -32M0 -160l32 -32M0 -200l-24 -24"/></g>
+<g id="meadow-round"><path style="fill:var(--token-theme-color-art-gold)" d="M-64 -160a64 64 0 1 0 128 0a64 64 0 1 0 -128 0Z"/><path style="fill:var(--token-theme-color-art-gold-deep)" d="M0 -224a64 64 0 0 1 0 128Z"/><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="8" d="M0 0V-192M0 -112l32 -32M0 -144l-32 -32"/></g>
+<g id="meadow-leaf-tree"><path style="fill:var(--token-theme-color-art-paper)" d="M0 -224C-48 -176 -48 -112 0 -48Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M0 -224C48 -176 48 -112 0 -48Z"/><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="8" d="M0 0V-192"/></g>
+<g id="meadow-sprig"><path style="fill:var(--token-theme-color-art-gold)" d="M0 -32a32 32 0 0 0 -32 -32a32 32 0 0 0 32 32ZM0 -32a32 32 0 0 1 32 -32a32 32 0 0 1 -32 32ZM0 -96a32 32 0 0 0 -32 -32a32 32 0 0 0 32 32ZM0 -96a32 32 0 0 1 32 -32a32 32 0 0 1 -32 32Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M0 -64a32 32 0 0 0 -32 -32a32 32 0 0 0 32 32ZM0 -64a32 32 0 0 1 32 -32a32 32 0 0 1 -32 32Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M0 -96q-20 -24 0 -56q20 32 0 56Z"/><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="6" d="M0 0V-112"/></g>
+<g id="meadow-tulip"><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="6" d="M0 0V-80"/><path style="fill:var(--token-theme-color-art-ink)" d="M0 -4a28 28 0 0 1 28 -28a28 28 0 0 1 -28 28Z"/><path fill="currentColor" d="M-24 -120l12 12l12 -12l12 12l12 -12v24a24 24 0 0 1 -48 0Z"/></g>
+<g id="meadow-mushroom"><path style="fill:var(--token-theme-color-art-paper)" d="M-14 0V-52H14V0Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M-48 -48a48 48 0 0 1 96 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-9 -72a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM-34 -48a10 10 0 0 1 20 0ZM16 -48a10 10 0 0 1 20 0Z"/></g>
+<g id="meadow-burst"><path style="stroke:var(--token-theme-color-art-ink)" fill="none" stroke-width="6" d="M0 0V-88"/><path style="fill:var(--token-theme-color-art-ink)" d="M0 -4a28 28 0 0 1 28 -28a28 28 0 0 1 -28 28Z"/><path style="stroke:var(--token-theme-color-art-paper)" fill="none" stroke-width="6" d="M0 -136V-88M-24 -112H24M-17 -129l34 34M17 -129l-34 34"/><path style="fill:var(--token-theme-color-art-gold)" d="M-8 -112a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g>
+<g id="meadow-bird"><path style="fill:var(--token-theme-color-art-paper)" d="M-32 -32H32a32 32 0 0 1 -64 0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-32 -32l-24 -24v24Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M12 -38a16 16 0 1 0 32 0a16 16 0 1 0 -32 0Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M-16 -32h32a16 16 0 0 1 -32 0Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M42 -46l12 8l-12 8Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M29 -41a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/></g>
+<g id="meadow-house"><path style="fill:var(--token-theme-color-art-paper)" d="M-48 -96H48V0H-48Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M36 -160H52V-122L36 -138Z"/><path style="fill:var(--token-theme-color-art-gold)" d="M-80 -96L0 -176L0 -96Z"/><path style="fill:var(--token-theme-color-art-gold-deep)" d="M80 -96L0 -176L0 -96Z"/><path style="fill:var(--token-theme-color-art-ink)" d="M-16 0v-40a16 16 0 0 1 32 0V0Z"/><path style="fill:var(--token-theme-color-art-paper)" d="M-10 -120a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z"/></g>
+</defs>
+<path style="fill:var(--token-theme-color-art-gold)" d="M992 208a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z"/>
+<path style="fill:var(--token-theme-color-art-hill)" opacity=".5" d="M0 352a112 112 0 0 1 224 0ZM1360 352a144 144 0 0 1 288 0Z"/>
+<path style="fill:var(--token-theme-color-art-hill)" d="M144 352a224 224 0 0 1 448 0ZM992 352a256 256 0 0 1 512 0Z"/>
+<path fill="none" style="stroke:var(--token-theme-color-art-paper)" stroke-width="2" d="M144 352a224 224 0 0 1 448 0M272 128H464M360 232h16M368 224v16"/><path style="fill:var(--token-theme-color-art-paper)" d="M363 123h10v10h-10ZM267 128a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM459 128a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"/>
+<g transform="translate(424 127) scale(.8)"><use href="#meadow-bird" style="translate:0 var(--hop)"/></g>
+<g transform="translate(216 352) scale(1.1)"><use href="#meadow-round" style="rotate:var(--bend-216)"/></g>
+<g transform="translate(312 352) scale(0.7)"><use href="#meadow-leaf-tree" style="rotate:var(--bend-312)"/></g>
+<g transform="translate(120 352) scale(0.75)"><use href="#meadow-sprig" style="rotate:var(--bend-120)"/></g>
+<g transform="translate(424 352)"><use href="#meadow-mushroom" style="rotate:var(--bend-424)"/></g>
+<g transform="translate(504 352) scale(0.85)"><use href="#meadow-burst" style="rotate:var(--bend-504)"/></g>
+<g transform="translate(568 352) scale(1.2)" style="color:var(--token-theme-color-art-paper)"><use href="#meadow-tulip" style="rotate:var(--bend-568)"/></g>
+<g transform="translate(616 352) scale(0.92)" style="color:var(--token-theme-color-art-gold)"><use href="#meadow-tulip" style="rotate:var(--bend-616)"/></g>
+<g transform="translate(656 352) scale(0.68)" style="color:var(--token-theme-color-art-paper)"><use href="#meadow-tulip" style="rotate:var(--bend-656)"/></g>
+<g transform="translate(984 352) scale(0.75)" style="color:var(--token-theme-color-art-gold)"><use href="#meadow-tulip" style="rotate:var(--bend-984)"/></g>
+<g transform="translate(1032 352) scale(1.1)" style="color:var(--token-theme-color-art-paper)"><use href="#meadow-tulip" style="rotate:var(--bend-1032)"/></g>
+<g transform="translate(1096 352) scale(0.95)"><use href="#meadow-sprig" style="rotate:var(--bend-1096)"/></g>
+<use href="#meadow-house" transform="translate(1248 352)"/>
+<g transform="translate(1384 352) scale(0.95)"><use href="#meadow-oak" style="rotate:var(--bend-1384)"/></g>
+<g transform="translate(1464 352) scale(0.6)"><use href="#meadow-leaf-tree" style="rotate:var(--bend-1464)"/></g>
+<g transform="translate(1544 352) scale(0.7)"><use href="#meadow-mushroom" style="rotate:var(--bend-1544)"/></g>
+<g transform="translate(1608 352) scale(0.65)"><use href="#meadow-burst" style="rotate:var(--bend-1608)"/></g>
 </svg>

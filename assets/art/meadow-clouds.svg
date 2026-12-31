@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1648 400">
+<!-- They drift past behind the meadow, over the bird and under the words. -->
+<g transform="translate(184 68) scale(0.55)"><path style="fill:var(--token-theme-color-art-paper)" d="M-96 0a32 32 0 0 1 48 -28a48 48 0 0 1 92 -4a32 32 0 0 1 52 32Z"/></g>
+<g transform="translate(640 76) scale(0.85)"><path style="fill:var(--token-theme-color-art-paper)" d="M-96 0a32 32 0 0 1 48 -28a48 48 0 0 1 92 -4a32 32 0 0 1 52 32Z"/></g>
+<g transform="translate(1208 56) scale(0.65)"><path style="fill:var(--token-theme-color-art-paper)" d="M-96 0a32 32 0 0 1 48 -28a48 48 0 0 1 92 -4a32 32 0 0 1 52 32Z"/></g>
+</svg>

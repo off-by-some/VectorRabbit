@@ -1,5 +1,6 @@
 import { calm } from '$lib/components/primitives/behavior/on-scroll';
 import { clamp } from '$lib/utils/format';
+import { breeze } from './breeze';
 import {
   blinkAt,
   CROUCH,
@@ -38,6 +39,7 @@ export const NOSE = 73.9;
  */
 export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, slider }: Stage) {
   const still = calm();
+  const wind = breeze(scenery);
   const stop = new AbortController();
   const { signal } = stop;
 
@@ -97,6 +99,7 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
         go = Math.sign(gap) * Math.min(far, passed * pace);
         if (grip && far < 8) grip.held = true;
       }
+      const before = at;
       if (far < 0.3) {
         at = goal;
         go = 0;
@@ -104,6 +107,9 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
       place();
 
       speed += (go / passed - speed) * (1 - Math.exp(-passed / 0.05));
+      // Plants feel him as his chest goes by, a little behind his nose.
+      const chest = (percent: number) => (percent / 100) * wide - tall * 0.2 * turn;
+      if (at !== before) wind.pass(chest(before), chest(at), speed);
       if (Math.abs(speed) > 50) turn = Math.sign(speed);
       face += (turn - face) * (1 - Math.exp(-passed / 0.045));
 
@@ -196,6 +202,7 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
   return () => {
     stop.abort();
     resized.disconnect();
+    wind.stop();
     cancelAnimationFrame(frame);
   };
 }

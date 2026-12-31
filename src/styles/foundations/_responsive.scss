@@ -93,7 +93,7 @@ $responsive: (
   spread: (
     theme: (
       type: (
-        hero: clamp(2.75rem, 7.6vw, 6.75rem),
+        hero: clamp(2.75rem, 8.8vw, 8.25rem),
         chapter: clamp(2.125rem, 4.4vw, 4rem),
         intro: clamp(1.125rem, 1.4vw, 1.25rem),
       ),
@@ -102,25 +102,27 @@ $responsive: (
       landing: (
         align: start,
         columns: repeat(2, minmax(0, 1fr)),
+        hero: minmax(0, 7fr) minmax(0, 5fr),
         gap: clamp(2rem, 4.5vw, 4rem),
-        space: min(8vh, 4.5rem),
+        space: min(7vh, 4rem),
         row: 2.25rem,
         tool: 27.5rem,
-        laptop: min(17.5rem, 30vw),
+        chapter: min(48rem, 92vh),
+        laptop: min(23rem, 30vw),
         chooser: 100%,
       ),
       rabbit: (
-        whole: min(clamp(18.75rem, 41vw, 36.25rem), 84vh),
-        apart: min(clamp(18.75rem, 50vw, 47.5rem), 92vh),
-        joined: min(clamp(18.75rem, 52vw, 50rem), 94vh),
+        whole: min(clamp(18.75rem, 41vw, 37rem), 78vh),
+        apart: min(clamp(18.75rem, 50vw, 42rem), 82vh),
+        joined: min(clamp(18.75rem, 52vw, 42rem), 82vh),
       ),
       compare: (
-        height: min(clamp(26.25rem, 44vw, 41.25rem), max(20rem, 84vh)),
+        height: min(clamp(24rem, 38vw, 36rem), max(20rem, 66vh)),
       ),
       van: (
-        width: clamp(28.75rem, 51vw, 50rem),
+        width: clamp(28.75rem, 51vw, 46rem),
         scene: 22.5rem,
-        above: clamp(1.5rem, calc(29.6vw - 19.5rem), 9.375rem),
+        above: clamp(1.5rem, calc(29.6vw - 26rem), 3rem),
         turns: 1440deg,
       ),
       burrow: (

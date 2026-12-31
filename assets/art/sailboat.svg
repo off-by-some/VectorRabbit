@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sailboat-sky" x1="0" y1="0" x2="0" y2="234" gradientUnits="userSpaceOnUse"><stop stop-color="#2f3077"/><stop offset="0.45" stop-color="#b0518f"/><stop offset="0.8" stop-color="#f58c5e"/><stop offset="1" stop-color="#fecf79"/></linearGradient>
+<linearGradient id="sailboat-sea" x1="0" y1="262" x2="0" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#3b6ba3"/><stop offset="1" stop-color="#18244f"/></linearGradient>
+<linearGradient id="sailboat-sail" x1="110" y1="100" x2="220" y2="240" gradientUnits="userSpaceOnUse"><stop stop-color="#e8655f"/><stop offset="1" stop-color="#b52c4b"/></linearGradient>
+<linearGradient id="sailboat-hull" x1="74" y1="0" x2="348" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#fdf2ea"/><stop offset="1" stop-color="#c9b7d1"/></linearGradient>
+<radialGradient id="sailboat-sun" cx="364" cy="150" r="52" gradientUnits="userSpaceOnUse"><stop stop-color="#fff0c4"/><stop offset="1" stop-color="#ffb243"/></radialGradient>
+</defs>
+<path d="M0 0H480V256H0Z" fill="url(#sailboat-sky)"/>
+<path d="M312 150a52 52 0 1 0 104 0a52 52 0 1 0 -104 0Z" fill="url(#sailboat-sun)"/>
+<path d="M0 226C36 212 76 212 116 222C166 235 226 235 280 226C314 220 338 212 372 213C412 214 440 227 480 221V268H0Z" fill="#8a4378"/>
+<path d="M0 262H480V360H0Z" fill="url(#sailboat-sea)"/>
+<path d="M368 274H416" fill="none" stroke="#ffc36b" stroke-width="4" stroke-linecap="round"/>
+<path d="M387 285H413" fill="none" stroke="#ffc36b" stroke-width="4" stroke-linecap="round"/>
+<path d="M369 296H403" fill="none" stroke="#ffc36b" stroke-width="4" stroke-linecap="round"/>
+<path d="M391 307H405" fill="none" stroke="#ffc36b" stroke-width="4" stroke-linecap="round"/>
+<path d="M20 284q6 5 12 0t12 0t12 0" fill="none" stroke="#5f8fc4" stroke-width="3" stroke-linecap="round"/>
+<path d="M424 326q6 5 12 0t12 0t12 0" fill="none" stroke="#5f8fc4" stroke-width="3" stroke-linecap="round"/>
+<path d="M36 334q6 5 12 0t12 0t12 0" fill="none" stroke="#5f8fc4" stroke-width="3" stroke-linecap="round"/>
+<path d="M330 344q6 5 12 0t12 0t12 0" fill="none" stroke="#5f8fc4" stroke-width="3" stroke-linecap="round"/>
+<path d="M190 340q6 5 12 0t12 0t12 0" fill="none" stroke="#5f8fc4" stroke-width="3" stroke-linecap="round"/>
+<path d="M66 70q9 -9 16 0q7 -9 16 0" fill="none" stroke="#fdf3ea" stroke-width="3" stroke-linecap="round"/>
+<path d="M112 92q6 -6 11 0q5 -6 11 0" fill="none" stroke="#fdf3ea" stroke-width="3" stroke-linecap="round"/>
+<path d="M212 50C196 126 150 196 92 238Q152 246 212 242H217L216 50Z" fill="url(#sailboat-sail)"/>
+<path d="M224 74C266 104 306 170 320 238Q272 246 224 242H219V70Z" fill="#fdf3ea"/>
+<path d="M220 31.400L252 42L220 52.700Z" fill="#b92f4c"/>
+<path d="M212 30Q218 24 224 30V262H212Z" fill="#3a2440"/>
+<path d="M100 266H322V290H100Z" fill="url(#sailboat-hull)"/>
+<path d="M74 254.1C76.4 260.5 79 266.5 81.9 272H341.1C343.7 266.5 346 260.5 348 254.1Z" fill="url(#sailboat-hull)"/>
+<path d="M89.8 285C103.5 304.6 121.3 316 142 316H286C305.3 316 321.8 304.6 334.1 285Z" fill="url(#sailboat-hull)"/>
+<path d="M81.9 272C84.4 276.7 87 281 89.8 285H334.1C336.6 281 338.9 276.7 341.1 272Z" fill="#b92f4c"/>
+<path d="M70 250H352Q354 258 346 260H76Q68 258 70 250Z" fill="#3a2440"/>
+<path d="M86 303q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0V324H86Z" fill="url(#sailboat-sea)"/>
+<path d="M86 303q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0q9 7 18 0" fill="none" stroke="#8db4dc" stroke-width="3" stroke-linecap="round"/>
+</svg>

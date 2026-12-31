@@ -39,6 +39,8 @@
 
   // Nothing to drop with a finger.
   .picture-chooser__drop {
+    font-size: var(--token-theme-type-detail);
+
     @media (hover: none) {
       display: none;
     }
@@ -48,6 +50,7 @@
     display: flex;
     align-items: center;
     gap: var(--token-reference-spacing-3);
+    font-size: var(--token-theme-type-detail);
 
     &::before,
     &::after {
@@ -60,12 +63,12 @@
 
   .picture-chooser__samples {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--token-reference-spacing-3);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--token-reference-spacing-2);
   }
 
   button {
-    aspect-ratio: 5 / 3;
+    aspect-ratio: 4 / 3;
     border-radius: var(--token-reference-radius-sm);
     overflow: hidden;
     transition: transform var(--token-reference-motion-duration-normal)

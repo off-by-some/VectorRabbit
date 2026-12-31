@@ -21,7 +21,7 @@
 Tracing starts automatically. Drag the divider to compare the original image with the traced SVG.
 
 <p align="center">
-  <img src="assets/docs/trace.png" alt="The Trace view comparing a 200 by 150 toucan bitmap with its reconstructed 38-shape SVG" width="100%">
+  <img src="assets/docs/trace.png" alt="The Trace view comparing a 200 by 150 toucan bitmap with its reconstructed 45-shape SVG" width="100%">
 </p>
 
 The default settings work well for most illustrations. Adjust the detail and color settings if needed, then [group and merge shapes](#grouping-and-merging), [edit gradients](#editing-gradients), or [recolor and export the result](#editing-and-export).
@@ -102,7 +102,7 @@ The difference is particularly apparent in illustrations. Below, a 240 × 180 PN
   <img src="assets/docs/compare-artwork.png" alt="A 240 by 180 rocket illustration enlarged six times. FFmpeg produces softer edges, while VectorRabbit reconstructs sharply defined shapes." width="100%">
 </p>
 
-Photographs present a different problem. Fine textures, such as fur, require considerably more geometry to approximate. The rocket can be represented by 34 shapes, whereas the photograph below produces 1,870 at maximum detail.
+Photographs present a different problem. Fine textures, such as fur, require considerably more geometry to approximate. The rocket can be represented by 48 shapes, whereas the photograph below produces 1,870 at maximum detail.
 
 The 400 × 300 photograph below is traced in Photo mode with maximum detail and Best quality, then rendered at 4×. Although the trace preserves much of the cat's markings, eye detail and fur patterns, it takes on the appearance of an illustration. Conventional scaling remains better suited to preserving photographic texture.
 
@@ -115,7 +115,7 @@ The 400 × 300 photograph below is traced in Photo mode with maximum detail and 
 To quantify the difference, larger images were downsampled, enlarged again, and compared with their originals. The following chart shows the mean perceptual color difference for each method, including xBR, an FFmpeg filter designed to preserve edges. Lower values indicate a closer match to the original.
 
 <p align="center">
-  <img src="assets/docs/benchmark.svg" alt="Bar chart of mean CIEDE2000 color difference, where lower is closer to the original. Flat illustrations, 6×: VectorRabbit 0.05, Lanczos 0.59, xBR 0.44. Shaded illustration, 4×: VectorRabbit 0.16, Lanczos 0.45, xBR 0.39. Shaded illustration, 6×: VectorRabbit 0.61, Lanczos 0.60, xBR 0.34. Photograph, 2×: VectorRabbit 2.87, Lanczos 1.40, xBR 1.66." width="100%">
+  <img src="assets/docs/benchmark.svg" alt="Bar chart of mean CIEDE2000 color difference, where lower is closer to the original. Flat illustrations, 6×: VectorRabbit 0.05, Lanczos 0.66, xBR 0.49. Shaded illustration, 4×: VectorRabbit 0.21, Lanczos 0.61, xBR 0.49. Shaded illustration, 6×: VectorRabbit 0.59, Lanczos 0.85, xBR 0.60. Photograph, 2×: VectorRabbit 2.87, Lanczos 1.40, xBR 1.65." width="100%">
 </p>
 
 These tests illustrate the trade-off between reconstructing geometry and retaining photographic detail. Shaded illustrations also show why recovering gradients matters, and why the source resolution affects the result.
@@ -143,13 +143,13 @@ Shaded illustrations have distinct geometric boundaries, but color can vary cont
 
 Grouping pixels by color alone can split a smooth gradient into many separate bands. The result may look similar to the original but be difficult to edit.
 
-The sunset below initially traces to 92 shapes. VectorRabbit tests whether neighboring bands can be represented by a single linear or radial gradient. Merging the compatible regions reduces the result to 12 shapes.
+The sunset below initially traces to 102 shapes. VectorRabbit tests whether neighboring bands can be represented by a single linear or radial gradient. Merging the compatible regions reduces the result to 24 shapes.
 
 <p align="center">
-  <img src="assets/docs/gradients.png" alt="A traced sailboat at sunset from a 480 by 360 PNG, with outlines showing 92 shapes before gradient reconstruction and 12 afterward" width="100%">
+  <img src="assets/docs/gradients.png" alt="A traced sailboat at sunset from a 480 by 360 PNG, with outlines showing 102 shapes before gradient reconstruction and 24 afterward" width="100%">
 </p>
 
-The original sky has four gradient stops. The [traced SVG](assets/docs/sailboat.svg) recovers all four, each within 1.5 pixels of its original position and two levels of its original 8-bit color.
+The original sky has four gradient stops. The [traced SVG](assets/docs/sailboat.svg) also has four. It places the two in the middle within a tenth of a pixel of their original positions, and all four match the original sky's color at that point to within one 8-bit level.
 
 A row of deliberately separate color swatches can look a lot like a gradient. VectorRabbit only joins those regions when a gradient provides a sufficiently better explanation of the pixels.
 
@@ -161,7 +161,7 @@ That distinction depends on having enough pixel samples, which helps explain the
 
 ## Running locally
 
-The entire application, including the tracing engine, builds into a single HTML file weighing about 275 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
+The entire application, including the tracing engine, builds into a single HTML file weighing about 290 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
 
 ```sh
 git clone https://github.com/off-by-some/VectorRabbit.git

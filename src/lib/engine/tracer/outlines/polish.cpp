@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <utility>
 
+#include "joins.hpp"
 #include "nudge.hpp"
 #include "progress.hpp"
 #include "proposals.hpp"
@@ -43,6 +46,9 @@ constexpr f64 TINY_AREA = 16;    // pixels: a region whose color its pixels hard
 constexpr f64 BESIDE = 3.5;      // pixels from an outline, clear of its own blur
 constexpr int CLEAR_OF_EDGES = 1;
 constexpr f64 MOST_UNEVEN = 16;  // times what the picture itself varies there
+// How far a pixel on a clean edge is off, as a part of the edge's contrast. No renderer covers
+// pixels exactly: Cairo and resvg are off by 2 to 4 percent, and browsers by more on curves.
+constexpr f64 INEXACT_EDGE = .03;
 
 using Pixels = std::vector<i32>;
 
@@ -141,6 +147,7 @@ class Polisher {
     }
     simplify();
     remove_shading(draw_now());
+    if (options_.kind == PictureKind::Artwork) join_segments();
     settle(2);
     Drawing drawing = draw_now();
     rendering_.compare(drawing.mesh);
@@ -220,16 +227,33 @@ class Polisher {
   f64 noise_at(std::size_t q) const {
     const auto [left, right] = network_.outlines[q].sides;
     f64 contrast = squared_distance(rendering_.colors[left], rendering_.colors[right]);
-    return 1 + contrast * options_.noise_share * options_.noise_share + uneven_[q];
+    // The edges in a photo were never drawn, and its texture counts already.
+    f64 inexact = options_.kind == PictureKind::Photo ? 0 : INEXACT_EDGE;
+    f64 share = options_.noise_share * options_.noise_share + inexact * inexact;
+    return 1 + contrast * share + uneven_[q];
   }
 
-  // All pixels next to an outline in either of two drawings.
-  Pixels pixels_around(std::size_t q, const Drawing &one, const Drawing &other) {
+  // Segments in a row, in a drawing of their outline with `size` of them. They may start at -1 and
+  // go on past the end, which only means something if the outline is closed.
+  struct Run {
+    const Drawing &drawing;
+    int first, count, size;
+
+    bool has(int segment, bool closed) const {
+      if (closed) return (segment - first + size) % size < count;
+      return segment >= first && segment < first + count;
+    }
+  };
+
+  // All pixels next to these parts of an outline.
+  Pixels pixels_around(std::size_t q, std::initializer_list<Run> runs) {
     Pixels pixels;
     visit_++;
-    for (const Drawing *drawing : {&one, &other}) {
-      const auto &[points, edges] = drawing->mesh;
-      for (std::size_t i = drawing->first[q]; i < drawing->first[q + 1]; i++) {
+    const bool closed = network_.outlines[q].closed;
+    for (const Run &run : runs) {
+      const auto &[points, edges] = run.drawing.mesh;
+      for (std::size_t i = run.drawing.first[q]; i < run.drawing.first[q + 1]; i++) {
+        if (!run.has(run.drawing.places[i].segment, closed)) continue;
         each_crossing(points[edges[i].from], points[edges[i].to], [&](Crossing at) {
           each_pixel_around(rendering_.size(), at, 1, [&](int x, int y) {
             i32 p = static_cast<i32>(rendering_.size().at(x, y));
@@ -241,6 +265,11 @@ class Polisher {
       }
     }
     return pixels;
+  }
+  // All pixels next to an outline in either of two drawings.
+  Pixels pixels_around(std::size_t q, const Drawing &one, const Drawing &other) {
+    constexpr int ALL = 1 << 30;
+    return pixels_around(q, {{one, 0, ALL, ALL}, {other, 0, ALL, ALL}});
   }
 
   void align_all() {
@@ -341,6 +370,7 @@ class Polisher {
     bool accepted = false;
     f64 cost_before = 0;  // of the outline it replaces
     Pixels pixels = {};   // that both were judged by
+    bool retry = false;   // with fewer joins
   };
 
   // The next proposal for an outline that could still be an improvement.
@@ -414,6 +444,168 @@ class Polisher {
         if (trial[q] && trial[q]->accepted) progress[q].parameters = trial[q]->parameters;
       }
     }
+  }
+
+  // What is known about an outline while its segments are joined.
+  struct Joining {
+    struct Key {  // the knots at both ends, and what it becomes
+      i32 from, to;
+      Join::Into into;
+      bool operator==(const Key &) const = default;
+    };
+
+    std::vector<i32> names;    // per knot, and they stay when other knots go
+    std::vector<Key> refused;
+    std::vector<Join> trying;  // in the next round, if the last one settled that
+    Joined joined;
+
+    Key key(const Join &join, bool closed) const {
+      const std::size_t end = join.first + join.count, size = names.size();
+      return {names[join.first], end < size || closed ? names[end % size] : -1, join.into};
+    }
+    bool is_refused(const Key &key) const {
+      return std::find(refused.begin(), refused.end(), key) != refused.end();
+    }
+  };
+
+  // The joins to try next: the best ones that leave a segment between each other, so that the
+  // pixels say something about each alone.
+  std::vector<Join> choose_joins(const Outline &outline, const Joining &joining) const {
+    const int size = static_cast<int>(joining.names.size());
+    const int parameters = count_parameters(outline);
+    std::vector<Join> chosen;
+    Mask taken(size);
+    for (const Join &join : find_joins(outline, network_.nodes)) {
+      if (joining.is_refused(joining.key(join, outline.closed))) continue;
+      const int first = static_cast<int>(join.first) - 1;
+      const int count = std::min(static_cast<int>(join.reach()) + 1, size);
+      auto each_near = [&](auto visit) {
+        for (int i = first; i < first + count; i++) {
+          if (outline.closed || (i >= 0 && i < size)) visit(taken[(i + size) % size]);
+        }
+      };
+      bool is_free = true;
+      each_near([&](std::uint8_t is_taken) { is_free = is_free && !is_taken; });
+      if (!is_free || parameters_with(outline, join) > parameters) continue;
+      each_near([](std::uint8_t &is_taken) { is_taken = 1; });
+      chosen.push_back(join);
+    }
+    return chosen;
+  }
+  int parameters_with(const Outline &outline, const Join &join) const {
+    return count_parameters(apply_joins(outline, network_.nodes, {join}).outline);
+  }
+
+  // Segments in a row become one wherever the pixels have nothing against it. All joins of a round
+  // are drawn together, and each is judged by the pixels around it. When some fail, the others are
+  // tried once more without them.
+  void join_segments() {
+    constexpr int MOST_ROUNDS = 12;
+    std::vector<Joining> joining(count_);
+    Mask done(count_);
+    for (std::size_t q = 0; q < count_; q++) {
+      const Outline &outline = network_.outlines[q];
+      const Chain *chain = std::get_if<Chain>(&outline.shape);
+      done[q] = !chain || outline.sides.is_frame();
+      if (done[q]) continue;
+      joining[q].names.resize(chain->segments.size());
+      std::iota(joining[q].names.begin(), joining[q].names.end(), 0);
+    }
+
+    Drawing drawing = draw_and_compare(network_.outlines);
+    for (int round = 0; round < MOST_ROUNDS; round++) {
+      if (round && !slants_.empty()) {
+        // Shading was taken out along the borders of the last round, and would hold them there.
+        remove_shading(drawing);
+        rendering_.compare(drawing.mesh);
+      }
+      std::vector<Outline> trials = network_.outlines;
+      std::vector<std::optional<Trial>> trial(count_);
+      bool any = false;
+      for (std::size_t q = 0; q < count_; q++) {
+        if (done[q]) continue;
+        const Outline &outline = network_.outlines[q];
+        auto &[names, refused, trying, joined] = joining[q];
+        if (trying.empty()) trying = choose_joins(outline, joining[q]);
+        done[q] = trying.empty();
+        if (done[q]) continue;
+        joined = apply_joins(outline, network_.nodes, trying);
+        trials[q] = joined.outline;
+        trial[q] = Trial{count_parameters(trials[q])};
+        any = true;
+      }
+      if (!any) break;
+
+      const std::vector<Rgb> error_before = rendering_.error();
+      const std::vector<Paint> colors_before = rendering_.colors;
+      const std::vector<f64> areas_before = rendering_.areas;
+      settle_trials(trials, trial);
+      const Drawing tried = draw_and_compare(trials);
+      for (std::size_t q = 0; q < count_; q++) {
+        if (trial[q]) judge_joins(q, drawing, tried, error_before, *trial[q], joining[q]);
+      }
+      rendering_.colors = colors_before;
+      rendering_.areas = areas_before;
+
+      drawing = accept(std::move(trials), trial);
+      for (std::size_t q = 0; q < count_; q++) {
+        if (trial[q]) finish_round(q, *trial[q], joining[q]);
+      }
+    }
+  }
+
+  // Refuses the joins that make the pixels around them worse than they are worth. If that leaves
+  // others, these are for the next round. Otherwise the outline is judged as a whole.
+  void judge_joins(std::size_t q, const Drawing &now, const Drawing &tried,
+                   const std::vector<Rgb> &error_now, Trial &trial, Joining &joining) {
+    const Outline &outline = network_.outlines[q];
+    const int parameters = count_parameters(outline);
+    Pixels pixels = pixels_around(q, now, tried);
+    const f64 noise = noise_at(q), per_parameter = std::log(static_cast<f64>(pixels.size()));
+    const int size = static_cast<int>(joining.names.size());
+    const int new_size = static_cast<int>(joining.joined.kept.size());
+
+    std::vector<Join> passed;
+    for (std::size_t j = 0; j < joining.trying.size(); j++) {
+      const Join &join = joining.trying[j];
+      const int reach = static_cast<int>(join.reach());
+      const int new_reach = join.into == Join::Into::SmoothKnot ? 1 : 2;
+      const Pixels near = pixels_around(
+          q, {{now, static_cast<int>(join.first) - 1, reach + 1, size},
+              {tried, static_cast<int>(joining.joined.where[j]) - 1, new_reach + 1, new_size}});
+      f64 worse = squared_sum(near, rendering_.error()) - squared_sum(near, error_now);
+      if (worse / noise < (parameters - parameters_with(outline, join)) * per_parameter) {
+        passed.push_back(join);
+      } else {
+        joining.refused.push_back(joining.key(join, outline.closed));
+      }
+    }
+    if (passed.size() < joining.trying.size()) {
+      joining.trying = std::move(passed);
+      trial.retry = true;
+      return;
+    }
+    trial.cost_before =
+        information_cost(squared_sum(pixels, error_now), pixels.size(), parameters, noise);
+    f64 cost = information_cost(squared_sum(pixels, rendering_.error()), pixels.size(),
+                                trial.parameters, noise);
+    trial.accepted = cost < trial.cost_before;
+    trial.pixels = std::move(pixels);
+  }
+
+  void finish_round(std::size_t q, const Trial &trial, Joining &joining) {
+    if (trial.retry) return;
+    const Outline &outline = network_.outlines[q];
+    auto &[names, refused, trying, joined] = joining;
+    // Accepted joins are taken back as well, when they made outlines cross.
+    if (trial.accepted && std::get<Chain>(outline.shape).segments.size() == joined.kept.size()) {
+      std::vector<i32> kept;
+      for (std::size_t knot : joined.kept) kept.push_back(names[knot]);
+      names = std::move(kept);
+    } else {
+      for (const Join &join : trying) refused.push_back(joining.key(join, outline.closed));
+    }
+    trying.clear();
   }
 
   // Moves the proposals towards their pixels, while everything else stays where it is.

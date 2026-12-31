@@ -13,6 +13,7 @@
     "verify": "npm run check && npm run lint",
     "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
     "build:storybook": "storybook build --disable-telemetry",
+    "generate:benchmark": "node scripts/benchmark.js",
     "generate:font": "node scripts/generate-font.js",
     "generate:meadow": "node scripts/generate-meadow.js",
     "generate:social": "node scripts/generate-social.js"
