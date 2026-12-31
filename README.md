@@ -55,40 +55,38 @@ This preserves the organization of the artwork outside VectorRabbit. Groups rema
 
 ### Editing gradients
 
-Gradients recovered during tracing remain editable. The sky below, for example, is a single shape filled with a four-stop gradient running from navy to yellow.
+VectorRabbit turns smooth shading it detects into gradients you can edit. Each shape has a single fill, which can be a solid color, a linear gradient or a radial gradient. Selecting a shape reveals its fill controls beside the editing tools, or above the colors on a phone.
 
-Selecting the sky reveals the gradient controls in the editor and a set of handles on the image itself.
+The sail below starts with a solid color. After darkening it slightly, we can turn it into a gradient, change the other end to red and add a shade of yellow in between.
 
 <p align="center">
-  <img src="assets/docs/gradient-editing.gif" alt="Editing the gradient of an evening sky. The gradient is tilted, a purple stop is moved and changed to pink, and the gradient is converted to a radial gradient centered on the sun." width="100%">
+  <img src="assets/docs/gradient-editing.gif" alt="A plain sail is made darker with the brightness bar, then turned into a gradient. Its second stop is changed to red, a yellow stop is added between them, and the gradient is tilted by dragging a handle on the picture. The sky's own gradient is then converted to a radial gradient, reversed and centered on the sun." width="100%">
 </p>
 
-For linear gradients, the handles determine where the gradient begins and ends, as well as its direction. Radial gradients have a center and an outer edge and can be stretched into an ellipse.
+For solid colors, the bar adjusts the brightness from black to white. Converting a solid color to a gradient preserves the original color at one end and adds a lighter or darker shade at the other. This second stop is selected automatically, so the next color you choose replaces it.
 
-The gradient bar shows the position and color of each stop. Drag a stop to reposition it, select it to change its color, or click between two stops to add another.
+For gradients, the same bar shows the color and position of each stop. Dragging a stop changes its position, while selecting it allows you to change its color. **Add color** places a new stop in the largest gap between stops. You can also add one at a particular position by clicking directly on the bar.
 
-In this example, tilting the gradient and adjusting one of its stops introduces a band of pink across the evening sky. Converting it to a radial gradient, reversing its colors and centering it on the sun creates the appearance of a glow.
+A set of handles on the image itself controls how the gradient is drawn. For linear gradients, the two handles determine where the gradient begins and ends. Moving either one changes its length or direction. Radial gradients have a center and an outer edge and can be stretched into an ellipse.
+
+Gradients recovered during tracing are editable in exactly the same way. The sky above, for example, is a single shape filled with a four-stop gradient running from navy to yellow. Converting it to a radial gradient, reversing its colors and centering it on the sun creates the appearance of a glow.
 
 Throughout these changes, the sky remains a single shape with a single gradient. Linear and radial gradients are exported as standard SVG `<linearGradient>` and `<radialGradient>` elements, respectively.
 
 Gradients also appear alongside solid colors in the Colors panel. Choosing a gradient applies it to the selected shapes. With nothing selected, choosing a gradient selects every shape that uses it.
 
-### Editing and export
+### Saving and export
 
-Once you've traced a picture, you can select individual shapes or several shapes by color, recolor or remove them, and organize them into groups.
-
-If you want to work with a limited palette, you can also trace your picture using anywhere from 2 to 24 colors.
+VectorRabbit saves your projects automatically in your browser as you work. You can return to a picture at any time or back up your projects to a file to continue editing them on another device.
 
 <table width="100%">
   <tr>
-    <td width="50%"><img src="assets/docs/edit.png" alt="The Edit view with the inner circle of the sun selected in the toucan illustration and its color ready to change" width="100%"></td>
+    <td width="50%"><img src="assets/docs/edit.png" alt="The Edit view with the inner circle of the sun selected in the toucan illustration, and a bar to make its color darker or lighter" width="100%"></td>
     <td width="50%"><img src="assets/docs/export.png" alt="The Export view showing SVG, PNG, JPG and WebP options, output size controls and the option to copy SVG code" width="100%"></td>
   </tr>
 </table>
 
-Export the result as SVG, or render it to PNG, JPG or WebP at a chosen size.
-
-Projects are saved in your browser as you work and can be backed up to a file for transfer elsewhere.
+When you're finished, you can download the illustration as an SVG or copy the SVG code directly to your clipboard. You can also render it as a PNG, JPG or WebP at a size of your choosing.
 
 ## Reconstructing the image
 

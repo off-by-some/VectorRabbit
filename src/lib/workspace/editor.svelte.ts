@@ -26,6 +26,7 @@ import {
   type Shape,
 } from '$lib/editing/edit.js';
 import { refitted, withColor, writeGradient, type Gradient } from '$lib/editing/gradient';
+import { readShade, writeShade, type Shade } from '$lib/editing/shade';
 import { lookOf, shownGradients, solidsIn, wearing, type Ink } from '$lib/editing/inks';
 import { plural } from '$lib/utils/format';
 
@@ -84,6 +85,8 @@ export class Editor {
   /** A paint shown on the selection but not applied yet: a hex color, or a gradient's text. */
   trial = $state<string | null>(null);
   #stop = $state(0);
+  /** While one color is made darker and lighter. Black and white have no hue of their own. */
+  #shade = $state.raw<Shade | null>(null);
   /** Colors mixed by hand, kept in the popover. */
   added = $state.raw<string[]>([]);
   note = $state('');
@@ -109,7 +112,7 @@ export class Editor {
     return [...area].sort((a, b) => b[1] - a[1]).map(([paint]) => paint);
   });
   readonly mixed = $derived(this.paints.length > 1 && !this.trial);
-  /** The gradient that everything selected shares. Its tools show only while there is one. */
+  /** The gradient that everything selected shares. */
   readonly gradient = $derived.by(() => {
     const paint = this.trial ?? (this.paints.length === 1 ? this.paints[0] : null);
     return paint ? gradientOf(this.doc, { paint }) : null;
@@ -122,6 +125,13 @@ export class Editor {
     const paint = this.trial ?? this.paints[0];
     return paint ? this.colorOf({ paint }) : '#808080';
   });
+
+  /** Whether everything selected has one fill, solid or not. The fill tools show while it does. */
+  readonly even = $derived(this.paints.length === 1);
+  /** That one color, as something to make darker or lighter. */
+  readonly shade = $derived(
+    this.#shade && writeShade(this.#shade) === this.color ? this.#shade : readShade(this.color),
+  );
 
   readonly #solids: string[];
   /** The squares: the picture's solid colors, its gradients, and what was mixed by hand. */
@@ -207,6 +217,7 @@ export class Editor {
     this.offered = [];
     this.trial = null;
     this.#stop = 0;
+    this.#shade = null;
     this.note = '';
   }
 
@@ -421,13 +432,18 @@ export class Editor {
     this.trial = writeGradient(gradient);
     this.settle();
   }
+  /** Shows the one color darker or lighter, from 0 to 1. */
+  tryLight(light: number) {
+    this.#shade = { ...this.shade, light: Math.min(Math.max(light, 0), 1) };
+    this.trial = writeShade(this.#shade);
+  }
   /** Turns a gradient into the one color in hand. */
   flatten() {
     this.#paint(this.color);
   }
   /** Keeps what is being tried on, at the end of a drag. */
   settle() {
-    if (this.trial) this.#paint(this.trial, 'Gradient');
+    if (this.trial) this.#paint(this.trial, this.gradient ? 'Gradient' : 'Color');
   }
 
   #paint(paint: string, what = 'Color') {

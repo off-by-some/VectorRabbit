@@ -1,7 +1,9 @@
+export { default as BrightnessBar } from './BrightnessBar';
+export { default as ColorTrack } from './ColorTrack';
 export { default as EditTools } from './EditTools';
+export { default as FillTools } from './FillTools';
 export { default as GradientBar } from './GradientBar';
 export { default as GradientHandles } from './GradientHandles';
-export { default as GradientTools } from './GradientTools';
 export { default as GroupList } from './GroupList';
 export { default as GroupRow } from './GroupRow';
 export { default as InkPanel } from './InkPanel';

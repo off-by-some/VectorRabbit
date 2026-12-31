@@ -3,10 +3,12 @@ import {
   alongOf,
   carriedOn,
   colorAt,
+  gradientFrom,
   placeOf,
   readGradient,
   refitted,
   reversed,
+  roomiest,
   turnedInto,
   withHandleAt,
   withoutStop,
@@ -94,6 +96,24 @@ describe('changing a gradient', () => {
       to: [200, 50],
       width: 50,
     });
+  });
+
+  it('starts from a solid color, and fades into a shade of it', () => {
+    const made = gradientFrom('#fdf3ea', 'straight', [0, 0, 200, 100]);
+
+    expect(made).toMatchObject({ kind: 'straight', from: [100, 0], to: [100, 100] });
+    expect(made.stops[0]).toEqual(stop(0, '#fdf3ea'));
+    expect(made.stops[1].color).not.toBe('#fdf3ea');
+  });
+
+  it('puts one more color where there is most room, while there is any', () => {
+    const wide = withStopAt(LINE, 1, 0.2);
+
+    expect(roomiest(wide)).toBeCloseTo(0.6);
+    let full = LINE;
+    for (let at = roomiest(full); at !== null; at = roomiest(full))
+      full = withStopAdded(full, at).gradient;
+    expect(ats(full)).toEqual([...new Set(ats(full))].sort((a, b) => a - b));
   });
 
   it('is stretched along with its shape', () => {

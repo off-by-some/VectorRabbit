@@ -1,6 +1,7 @@
 // What a gradient is while it is being edited, and the text it is kept as.
 // Pure functions: no page, no engine.
 import { fromHex, toHex, type Triple } from './palette.js';
+import { shadeOf } from './shade';
 
 export type Place = [x: number, y: number];
 export type Box = [left: number, top: number, right: number, bottom: number];
@@ -162,15 +163,27 @@ export function averageOf({ stops }: Gradient): { color: string; opacity: number
 
 const middleOf = ([l, t, r, b]: Box): Place => [(l + r) / 2, (t + b) / 2];
 
-/** The same colors, laid out the other way across a box. */
-export function turnedInto(gradient: Gradient, kind: Gradient['kind'], box: Box): Gradient {
-  if (gradient.kind === kind) return gradient;
+/** Down a box, or from its middle to its edges. */
+function across(kind: Gradient['kind'], box: Box): Omit<Gradient, 'stops'> {
   const [x, y] = middleOf(box);
-  const [left, top, right, bottom] = box;
+  const [, top, right, bottom] = box;
   return kind === 'straight'
-    ? { ...gradient, kind, from: [left, y], to: [right, y], width: 0 }
-    : { ...gradient, kind, from: [x, y], to: [right, y], width: (bottom - top) / 2 };
+    ? { kind, from: [x, top], to: [x, bottom], width: 0 }
+    : { kind, from: [x, y], to: [right, y], width: (bottom - top) / 2 };
 }
+
+/** A solid color as a gradient: it keeps its color, and fades into a shade of it. */
+export const gradientFrom = (color: string, kind: Gradient['kind'], box: Box): Gradient => ({
+  ...across(kind, box),
+  stops: [
+    { at: 0, color, opacity: 1 },
+    { at: 1, color: shadeOf(color), opacity: 1 },
+  ],
+});
+
+/** The same colors, laid out the other way across a box. */
+export const turnedInto = (gradient: Gradient, kind: Gradient['kind'], box: Box): Gradient =>
+  gradient.kind === kind ? gradient : { ...across(kind, box), stops: gradient.stops };
 
 /** Moved and stretched along with the box it was made for. */
 export function refitted(gradient: Gradient, before: Box, after: Box): Gradient {
@@ -221,6 +234,16 @@ export function withStopAdded(gradient: Gradient, at: number) {
   const index = gradient.stops.filter((stop) => stop.at <= place).length;
   const stops = gradient.stops.toSpliced(index, 0, { at: place, color, opacity });
   return { gradient: { ...gradient, stops }, index };
+}
+
+/** Halfway between the two stops furthest apart, or null once there is no room for another. */
+export function roomiest({ stops }: Gradient) {
+  let [widest, middle] = [0, 0];
+  for (let i = 1; i < stops.length; i++) {
+    const [a, b] = [stops[i - 1].at, stops[i].at];
+    if (b - a > widest) [widest, middle] = [b - a, (a + b) / 2];
+  }
+  return widest >= 2 * ROOM ? middle : null;
 }
 
 export const canLoseStop = ({ stops }: Gradient) => stops.length > FEWEST;

@@ -11,9 +11,9 @@
   import Toast from '$lib/components/primitives/status/Toast';
   import Card from '$lib/components/primitives/surfaces/Card';
   import EditTools from '$lib/components/site/edit/EditTools';
+  import FillTools from '$lib/components/site/edit/FillTools';
   import GradientBar from '$lib/components/site/edit/GradientBar';
   import GradientHandles from '$lib/components/site/edit/GradientHandles';
-  import GradientTools from '$lib/components/site/edit/GradientTools';
   import GroupList from '$lib/components/site/edit/GroupList';
   import InkPanel from '$lib/components/site/edit/InkPanel';
   import InkSwatches from '$lib/components/site/edit/InkSwatches';
@@ -204,9 +204,9 @@
   {/if}
   {#snippet top()}
     <EditTools {editor} exact={vector.limited} />
-    {#if gradient && floating}
+    {#if editor.even && floating}
       <div class="floating">
-        <Card role="toolbar" aria-label="Gradient"><GradientTools {editor} {gradient} /></Card>
+        <Card role="toolbar" aria-label="Fill"><FillTools {editor} /></Card>
       </div>
     {/if}
   {/snippet}
@@ -235,8 +235,8 @@
 {/snippet}
 
 <Panel label="Shapes" onlyWide line={low ? line : null}>
-  {#if gradient && !floating}
-    <div class="docked"><GradientTools {editor} {gradient} stacked /></div>
+  {#if editor.even && !floating}
+    <div class="docked"><FillTools {editor} stacked /></div>
   {/if}
   <InkPanel
     {editor}
@@ -262,7 +262,7 @@
   .floating {
     @include root.enter;
 
-    flex: 0 1 31rem;
+    flex: 0 1 38rem;
     min-inline-size: 0;
   }
 
