@@ -1,25 +1,39 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Art from '$lib/components/primitives/media/Art';
-  import { links } from '$lib/router.svelte';
 
   /**
    * The frame every step shares: top bar, step tabs, and a grid with two places in it,
    * `stage` for the picture and `panel` for its controls.
    */
-  type Props = { name: Snippet; steps: Snippet; actions?: Snippet; children?: Snippet };
+  type Props = {
+    /** Where the logo leads. Left out, this is part of another page. */
+    home?: string;
+    name: Snippet;
+    steps: Snippet;
+    actions?: Snippet;
+    children?: Snippet;
+  };
 
-  let { name, steps, actions, children }: Props = $props();
+  let { home, name, steps, actions, children }: Props = $props();
 </script>
 
 <div class="workspace-shell">
   <div class="workspace-shell__name">
-    <a href={links.home} aria-label="Back to your projects"><Art name="face" height="2.5rem" /></a>
+    {#if home}
+      <a class="workspace-shell__logo" href={home} aria-label="Back to your projects">
+        <Art name="face" height="2.5rem" />
+      </a>
+    {:else}
+      <span class="workspace-shell__logo"><Art name="face" height="2.5rem" /></span>
+    {/if}
     {@render name()}
   </div>
   <div class="workspace-shell__steps">{@render steps()}</div>
   <div class="workspace-shell__actions">{@render actions?.()}</div>
-  <main>{@render children?.()}</main>
+  <svelte:element this={home ? 'main' : 'div'} class="workspace-shell__main">
+    {@render children?.()}
+  </svelte:element>
 </div>
 
 <style lang="scss">
@@ -55,7 +69,7 @@
     min-inline-size: 0;
   }
 
-  a {
+  .workspace-shell__logo {
     flex: none;
     display: grid;
     place-items: center;
@@ -86,7 +100,7 @@
     padding-inline-end: var(--token-reference-spacing-3);
   }
 
-  main {
+  .workspace-shell__main {
     grid-area: main;
     align-self: stretch;
     position: relative;

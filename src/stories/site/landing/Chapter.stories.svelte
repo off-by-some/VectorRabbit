@@ -1,8 +1,7 @@
 <script module lang="ts">
   import { defineMeta } from '@storybook/addon-svelte-csf';
   import Chapter from '$lib/components/site/landing/Chapter';
-  import CoatPicker from '$lib/components/site/landing/CoatPicker';
-  import RabbitFace from '$lib/components/site/landing/RabbitFace';
+  import RabbitPicture from '$lib/components/site/landing/RabbitPicture';
   import content from '$lib/content/en.json';
   import { StoryRabbit } from '$lib/landing/story.svelte';
 
@@ -14,29 +13,24 @@
       layout: 'fullscreen',
       docs: {
         description: {
-          component:
-            'A picture, what it shows, and something to do with it. Stacked, or side by side.',
+          component: 'Words beside a picture, and something to do with it under them.',
         },
       },
     },
   });
 
-  const rabbit = new StoryRabbit();
+  const story = new StoryRabbit();
 </script>
 
 <Story name="Default" asChild>
-  <Chapter tone="highlight" {...content.colors}>
-    {#snippet tool()}<CoatPicker {rabbit} />{/snippet}
-    <div style="block-size: 24rem">
-      <RabbitFace look={rabbit.look} pieces={rabbit.pieces} />
-    </div>
+  <Chapter tone="highlight" height="tall" {...content.colors}>
+    {#snippet picture()}<RabbitPicture {...story.drawing} />{/snippet}
+    <p>The tools go here.</p>
   </Chapter>
 </Story>
 
-<Story name="Flipped" asChild>
-  <Chapter tone="inverse" flip {...content.groups}>
-    <div style="block-size: 24rem">
-      <RabbitFace look={rabbit.look} pieces={rabbit.pieces} />
-    </div>
+<Story name="Picture first" asChild>
+  <Chapter tone="inverse" height="tall" pictureSide="left" {...content.groups}>
+    {#snippet picture()}<RabbitPicture {...story.drawing} />{/snippet}
   </Chapter>
 </Story>

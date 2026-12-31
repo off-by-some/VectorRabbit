@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Meadow from '$lib/components/site/landing/Meadow';
-  import { furOf, SIZE, STANDING, trimOf } from '$lib/landing/gait';
+  import { outlineOf, SIZE, STANDING, trimOf } from '$lib/landing/gait';
   import { meadowRun, NOSE, RUN } from '$lib/landing/meadow-run';
 
   /** Drag the rabbit, or send him somewhere: pixels ahead of him, shapes behind. */
@@ -34,7 +34,7 @@
   <div class="runner" bind:this={runner}>
     <svg viewBox="0 0 {SIZE.width} {SIZE.height}" aria-hidden="true">
       <g bind:this={flip}>
-        <path class="fur" d={furOf(STANDING)} bind:this={fur} />
+        <path class="fur" d={outlineOf(STANDING, 'fur')} bind:this={fur} />
         <path class="trim" d={trimOf(STANDING)} bind:this={trim} />
       </g>
     </svg>

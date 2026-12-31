@@ -65,6 +65,8 @@ export class Workspace {
   readonly ready = $derived(!!this.traced && !this.progress);
   readonly kind = $derived.by<Kind>(() => this.settings.kind ?? this.picture.kind);
 
+  /** Whether it is one of the visitor's projects. */
+  #kept = true;
   #created = Date.now();
   #step: Step = 'trace';
   #tracedWith = '';
@@ -96,6 +98,23 @@ export class Workspace {
     void keepStorage();
     await workspace.save();
     void workspace.trace();
+    return workspace;
+  }
+
+  /** One to play with: already traced, and never saved. */
+  static async sample(name: string, original: Blob, svg: string) {
+    const picture = await readPicture(original);
+    // What is around it is the page it is shown on, and not a hole in the picture.
+    const workspace = new Workspace(newId(), { ...picture, opaque: true });
+    workspace.#kept = false;
+    workspace.name = name;
+    workspace.traced = workspace.#vector(
+      svg,
+      workspace.settings,
+      svg.split('<path fill').length - 1,
+    );
+    workspace.#tracedWith = JSON.stringify(workspace.settings);
+    workspace.saved = 'saved';
     return workspace;
   }
 
@@ -318,18 +337,20 @@ export class Workspace {
   }
   /** Remembers where to reopen. Nothing about the project changed, so nobody needs telling. */
   visit(step: Step) {
-    if (step === this.#step) return;
+    if (step === this.#step || !this.#kept) return;
     this.#step = step;
     this.#saving = this.#saving.then(() => saveStep(this.id, step)).catch(() => undefined);
   }
 
   saveSoon() {
+    if (!this.#kept) return;
     this.saved = 'saving';
     clearTimeout(this.#saveSoon);
     this.#saveSoon = window.setTimeout(() => void this.save(), 500);
   }
 
   async save() {
+    if (!this.#kept) return;
     clearTimeout(this.#saveSoon);
     this.#saveSoon = 0;
     this.saved = 'saving';

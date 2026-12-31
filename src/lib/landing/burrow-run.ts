@@ -1,11 +1,17 @@
 import { calm, onScroll } from '$lib/components/primitives/behavior/on-scroll';
 import { clamp } from '$lib/utils/format';
-import { ease, furOf, SIZE, STANDING, stride, trimOf } from './gait';
+import { ease, STANDING, stride, type Pose } from './gait';
 
 /** Drawn 400 units wide, like the rooms. Outside these he is in the tunnels. */
 const OUT = { left: -110, right: 510 };
-const SCALE = 0.178;
-const FLOOR = 224;
+
+/** How he is in a room, while he is in one. */
+export interface Stance {
+  x: number;
+  /** 1 to the right, or -1. */
+  face: number;
+  pose: Pose;
+}
 
 class Room {
   x = OUT.left;
@@ -14,17 +20,13 @@ class Room {
   step = 0;
   /** From standing at 0 to running at 1. */
   mix = 0;
-  readonly bunny: SVGElement;
-  readonly coats: SVGElement[];
 
   constructor(
     readonly item: HTMLElement,
     /** Where he stands in it. */
     readonly spot: number,
-  ) {
-    this.bunny = item.querySelector('[data-bunny]')!;
-    this.coats = [...this.bunny.children] as SVGElement[];
-  }
+    readonly show: (stance: Stance | null) => void,
+  ) {}
 
   /** False once there is nothing left to move. */
   move(passed: number) {
@@ -41,21 +43,14 @@ class Room {
 
   private draw() {
     const away = this.x < OUT.left + 10 || this.x > OUT.right - 10;
-    this.bunny.setAttribute('visibility', away ? 'hidden' : 'visible');
-    if (away) return;
+    if (away) {
+      this.show(null);
+      return;
+    }
     const legs = stride(this.step);
     const part = ease(this.mix);
     const pose = STANDING.map((value, k) => value + (legs[k] - value) * part);
-    const fur = furOf(pose);
-    const [halo, coat, trim] = this.coats;
-    halo.setAttribute('d', fur);
-    coat.setAttribute('d', fur);
-    trim.setAttribute('d', trimOf(pose));
-    this.bunny.setAttribute(
-      'transform',
-      `translate(${this.x.toFixed(1)} ${FLOOR - SIZE.ground * SCALE}) ` +
-        `scale(${SCALE * this.face} ${SCALE}) translate(${-SIZE.middle} 0)`,
-    );
+    this.show({ x: this.x, face: this.face, pose });
   }
 }
 
@@ -63,11 +58,15 @@ class Room {
  * The rabbit under the road. He runs to the room you point at or tap, and comes along when you
  * scroll, leaving by the door that leads there.
  */
-export function burrowRun(items: HTMLElement[], spots: number[]) {
+export function burrowRun(
+  items: HTMLElement[],
+  spots: number[],
+  show: (room: number, stance: Stance | null) => void,
+) {
   const still = calm();
   const stop = new AbortController();
   const { signal } = stop;
-  const rooms = items.map((item, i) => new Room(item, spots[i]));
+  const rooms = items.map((item, i) => new Room(item, spots[i], (stance) => show(i, stance)));
   let where: number | undefined;
   let frame = 0;
   let last = 0;

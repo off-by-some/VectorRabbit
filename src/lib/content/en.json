@@ -2,10 +2,14 @@
   "repo": "https://github.com/off-by-some/VectorRabbit",
   "nav": {
     "features": "What it does",
+    "projects": "Projects",
     "repo": "GitHub"
   },
   "hero": {
-    "title": ["Pixels in.", "Vectors out."],
+    "title": {
+      "first": "Pixels in.",
+      "second": "Vectors out."
+    },
     "text": "Turn any PNG, JPG or WebP into a clean SVG you can edit. It’s free, there’s no account, and your picture never leaves your device."
   },
   "chooser": {
@@ -13,40 +17,47 @@
     "drop": "or drop or paste one anywhere",
     "samples": "Nothing handy? Try one"
   },
+  "start": {
+    "title": "Start with a picture",
+    "text": "Use any PNG, JPG or WebP. To see how it works, pick one of these rabbits and follow it down the page.",
+    "choose": "Pictures to start from"
+  },
   "size": {
     "title": "Any size you like",
-    "text": "Scale your SVG from a sticker to the side of a van. Downloads are free, with no watermark. Need pixels? Save a PNG, JPG or WebP too.",
-    "sizes": ["Sticker", "Side of a van"]
-  },
-  "colors": {
-    "title": "Pick the colors",
-    "text": [
-      "Change a color once and every shape that wears it changes too. Keep all the shades in your picture, or choose a palette of 2 to 24."
-    ]
-  },
-  "pieces": {
-    "title": "Every piece is yours",
-    "text": [
-      "Your picture is traced into real shapes, not one flat image. Tap a piece to recolor or remove it."
-    ]
+    "text": "VectorRabbit traces your picture into smooth shapes, so it stays sharp at any size, from a sticker to the side of a van.",
+    "kinds": {
+      "pixels": "Your PNG",
+      "shapes": "Traced SVG"
+    },
+    "sizes": {
+      "smallest": "Sticker",
+      "largest": "Side of a van"
+    }
   },
   "groups": {
     "title": "Group what goes together",
-    "text": [
-      "A group is a named folder in your SVG, called a ",
-      "<g> tag",
-      ", so it’s easy to find in Figma or in code. Shapes inside it that share a color merge into one."
-    ]
+    "text": "Organize your shapes into named groups that are easy to find in Figma or in code. VectorRabbit automatically combines shapes of the same color within a group into a single shape.",
+    "tag": "In your file, this group is"
+  },
+  "colors": {
+    "title": "Give it some color",
+    "text": "VectorRabbit lets you recolor any shape in your picture. Try changing a color below, or give your rabbit a whole new palette.",
+    "palettes": "Palettes"
+  },
+  "depth": {
+    "title": "Give it some depth",
+    "text": "VectorRabbit turns smooth shading into gradients you can edit. Try adjusting the colors, moving the handles on your rabbit, or adding a gradient to another shape."
   },
   "browser": {
     "title": "It all runs in your browser",
-    "text": [
-      "There are no accounts to create, subscriptions to manage or artwork to hand over. You won’t get emails either, because we never ask for yours. Turn off your Wi-Fi and it still works."
-    ],
+    "text": "There are no accounts to create, subscriptions to manage or artwork to hand over. You won’t get emails either, because we never ask for yours. Turn off your Wi-Fi and it still works.",
     "source": "Open source on GitHub"
   },
   "ending": {
-    "title": ["This rabbit’s", "yours."],
+    "title": {
+      "first": "This rabbit’s",
+      "second": "yours."
+    },
     "text": "Take it with you as an SVG. Then see what your own picture turns into.",
     "save": "Save your rabbit"
   },
@@ -57,7 +68,7 @@
       "studio": {
         "label": "A studio, with a tulip on the easel that is half pixels and half shapes",
         "question": "Can I convert both PNG and JPG to SVG?",
-        "answer": "Yes, and WebP too. Choose a picture and it’s traced for you, with nothing to set up first."
+        "answer": "Yes, and WebP too. Choose a picture and it’s traced for you. Save it as an SVG, or as a PNG, JPG or WebP at any size."
       },
       "gallery": {
         "label": "A gallery hung with a logo, a letter and a bird",
@@ -76,8 +87,8 @@
       },
       "bedroom": {
         "label": "A bedroom, with a locked trunk by the bed",
-        "question": "Are my pictures uploaded anywhere?",
-        "answer": "No. The tracing runs in your browser, so your picture stays on your device."
+        "question": "Can I come back to a picture later?",
+        "answer": "Yes. Your work is saved in this browser as you go, and you can back it up to a file."
       }
     }
   },

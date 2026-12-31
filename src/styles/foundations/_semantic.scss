@@ -110,7 +110,6 @@ $theme: (
     content: 82rem,
     // A single column of reading or controls.
     column: 26.25rem,
-    section: 3.5rem,
     columns: (
       shelf: 2,
     ),
@@ -153,37 +152,34 @@ $feature: (
   // The landing page: pictures of one rabbit, each beside or between its words.
   landing: (
     align: center,
+    // One grid for the whole page: the words and their tools take one column, up against a
+    // margin, and the picture is centered in what is left.
     columns: minmax(0, 1fr),
-    // The first screen's own: big words, and a card that is no wider than it needs.
-    hero: minmax(0, 1fr),
+    words: 30rem,
+    picture: 100%,
     gap: 1.75rem,
-    // Above and below every chapter, and between what is in it.
+    // Above and below every band, and between what is in it.
     space: clamp(3.5rem, 9vw, 5.25rem),
     row: clamp(1.5rem, 4vw, 2.5rem),
-    // Every chapter is at least this tall, so that they come by at a steady pace.
-    chapter: 0,
-    // Cards beside the pictures.
-    tool: 30rem,
-    laptop: clamp(11.875rem, 30vw, 16.25rem),
-    chooser: 30rem,
+    // Bands are one of two heights, so that they come by at a steady pace.
+    tall: 0,
+    short: 0,
   ),
   meadow: (
     height: clamp(14.375rem, 25vw, 22.5rem),
   ),
-  // How tall the rabbit is in each picture.
+  // How tall the rabbit is beside the words.
   rabbit: (
-    whole: clamp(23.75rem, 72vw, 38.75rem),
-    apart: clamp(23.75rem, 72vw, 38.75rem),
-    joined: 38.75rem,
+    whole: clamp(21.5rem, 60vw, 34rem),
   ),
+  // At least. It takes what a tall band has left.
   compare: (
-    height: clamp(26.25rem, 44vw, 41.25rem),
+    height: clamp(26.25rem, 64vw, 41.25rem),
   ),
   van: (
     width: min(88vw, 40rem),
-    // From the road up, and the air between that and the buttons.
+    // From the road up.
     scene: calc(min(88vw, 40rem) * 0.62 + 2.75rem),
-    above: 1.5rem,
     // How far it comes, and how far that turns the wheels.
     drive: 108vw,
     turns: 830deg,
@@ -191,6 +187,7 @@ $feature: (
   burrow: (
     columns: minmax(0, 27.5rem),
     gap: 2.75rem,
+    gutter: 2rem,
     carrots: 0.55,
   ),
   workspace: (

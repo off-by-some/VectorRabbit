@@ -142,6 +142,7 @@
   // The room kept for the picture is a box laid out by CSS, so the tokens decide it.
   $effect(() => {
     const shown = picture;
+    camera.element = element;
     const measure = () => {
       const { clientWidth: width, clientHeight: height } = element;
       if (!width) return;
@@ -173,10 +174,7 @@
   let travelled = 0;
   let last = { time: 0, x: 0, y: 0 };
 
-  const placeOf = (event: { clientX: number; clientY: number }): Point => {
-    const box = element.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
-  };
+  const placeOf = (event: { clientX: number; clientY: number }) => camera.placeOf(event);
   /** From the stage to the traced picture's own units. */
   const inVector = (point: Point): Point => {
     const { x, y } = camera.toPicture(point);
@@ -318,6 +316,8 @@
     else camera.pan(-dx, -dy);
   }
   $effect(() => {
+    // In a frame, the wheel goes on scrolling the page around it.
+    if (stage.place === 'frame') return;
     element.addEventListener('wheel', onwheel, { passive: false });
     return () => {
       element.removeEventListener('wheel', onwheel);
@@ -325,6 +325,7 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (!stage.hears(event)) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if ((event.target as Element).closest('input')) return;
     const move = {
@@ -353,6 +354,7 @@
     selecting && 'picture-stage--selecting',
     moving && 'picture-stage--moving',
     sampling && 'picture-stage--sampling',
+    stage.place === 'frame' && 'picture-stage--framed',
   ]}
   aria-label="Picture"
   tabindex="0"
@@ -408,6 +410,11 @@
 
   .picture-stage--sampling {
     cursor: crosshair;
+  }
+
+  // A finger that moves up or down goes on scrolling the page.
+  .picture-stage--framed {
+    touch-action: pan-y;
   }
 
   .picture-stage__frame {

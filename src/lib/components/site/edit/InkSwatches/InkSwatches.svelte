@@ -13,7 +13,7 @@
 </script>
 
 <SwatchGrid
-  {line}
+  layout={line ? 'line' : 'grid'}
   numbered={!line}
   colors={editor.inks.map(({ paint, gradient }) =>
     gradient ? { hex: gradient.stops[0].color, gradient: cssOf(gradient) } : { hex: paint },

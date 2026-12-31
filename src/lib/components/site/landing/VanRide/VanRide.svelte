@@ -1,17 +1,24 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { calm, onScroll } from '$lib/components/primitives/behavior/on-scroll';
-  import Header from '$lib/components/primitives/typography/Header';
+  import Band from '$lib/components/primitives/layout/Band';
+  import ChapterWords from '$lib/components/site/landing/ChapterWords';
+  import type { TwoLines } from '$lib/components/site/landing/ChapterWords/ChapterWords.svelte';
   import Meadow from '$lib/components/site/landing/Meadow';
-  import RabbitFace from '$lib/components/site/landing/RabbitFace';
   import { breeze } from '$lib/landing/breeze';
-  import type { StoryRabbit } from '$lib/landing/story.svelte';
   import { clamp } from '$lib/utils/format';
 
   /** The end of the story: the rabbit goes home, on the side of a van. */
-  type Props = { rabbit: StoryRabbit; title: string[]; text: string; children?: Snippet };
+  type Props = {
+    title: TwoLines;
+    text: string;
+    /** On the side of the van. */
+    picture: Snippet;
+    /** Under the words. */
+    children: Snippet;
+  };
 
-  let { rabbit, title, text, children }: Props = $props();
+  let { title, text, picture, children }: Props = $props();
 
   // A steady cruise for the first part, then one long slowdown and a small nod as it stops.
   const DRIVE = 4600;
@@ -19,7 +26,7 @@
   const NOD = 1200;
 
   let road: HTMLElement;
-  let van: SVGElement;
+  let van: HTMLElement;
 
   onMount(() => {
     if (calm()) return;
@@ -77,78 +84,38 @@
   });
 </script>
 
-<section class="van-ride">
-  <div class="van-ride__words">
-    <Header role="hero">{title[0]}<br /><span>{title[1]}</span></Header>
-    <p>{text}</p>
-    <div class="van-ride__actions">{@render children?.()}</div>
-  </div>
-  <div class="road" bind:this={road}>
-    <Meadow />
-    <svg
-      class="van"
-      viewBox="0 0 640 372"
-      role="img"
-      aria-label="Your rabbit on the side of a van"
-      bind:this={van}
-    >
-      <g class="van__body">
-        <use class="van__edge" href="#van-body" />
-        <use href="#van-body" />
-        <g transform="translate(25 32) scale(0.5968)">
-          <RabbitFace look={rabbit.look} pieces={rabbit.pieces} />
-        </g>
-      </g>
-      {#each [136, 508] as x (x)}
-        <g transform="translate({x} 318)"><use class="van__wheel" href="#van-wheel" /></g>
-      {/each}
-    </svg>
-  </div>
-</section>
+<Band tone="brand" height="tall">
+  <ChapterWords {title} {text}><div class="actions">{@render children()}</div></ChapterWords>
+  {#snippet bleed()}
+    <div class="road" bind:this={road}>
+      <Meadow />
+      <div class="van" role="img" aria-label="Your rabbit on the side of a van" bind:this={van}>
+        <div class="van__body">
+          <svg viewBox="0 0 640 372">
+            <use class="van__edge" href="#van-body" />
+            <use href="#van-body" />
+          </svg>
+          <div class="van__side">{@render picture()}</div>
+        </div>
+        <svg class="van__wheels" viewBox="0 0 640 372">
+          {#each [136, 508] as x (x)}
+            <g transform="translate({x} 318)"><use class="van__wheel" href="#van-wheel" /></g>
+          {/each}
+        </svg>
+      </div>
+    </div>
+  {/snippet}
+</Band>
 
 <style lang="scss">
-  @use 'lib/components/primitives/root' as root;
   @use 'environments';
 
-  .van-ride {
-    overflow: hidden;
-    background: var(--token-theme-color-surface-brand);
-    color: var(--token-theme-color-text-on-brand);
-  }
-
-  .van-ride__words {
-    @include root.band;
-
-    // The van drives by behind the buttons.
-    position: relative;
-    z-index: 1;
-    display: grid;
-    justify-items: var(--token-feature-landing-align);
-    gap: var(--token-reference-spacing-5);
-    padding-block-start: calc(var(--token-feature-landing-space) * 1.2);
-    text-align: var(--token-feature-landing-align);
-  }
-
-  span {
-    color: var(--token-theme-color-text-on-brand-strong);
-  }
-
-  // Clear of the tail of a "y".
-  p {
-    margin-block-start: var(--token-reference-spacing-2);
-    max-inline-size: 25em;
-    font-size: var(--token-theme-type-intro);
-    font-weight: var(--token-reference-typography-weight-medium);
-    text-wrap: pretty;
-  }
-
-  .van-ride__actions {
+  .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--token-reference-spacing-3);
     inline-size: min(100%, 34rem);
-    margin-block-start: var(--token-reference-spacing-3);
 
     // Two across, or both the full width: never one of each.
     > :global(*) {
@@ -162,8 +129,10 @@
     --lean: 0deg;
 
     position: relative;
+    flex: none;
     block-size: var(--token-feature-van-scene);
-    margin-block-start: var(--token-feature-van-above);
+    // At the foot of the band, however tall that is.
+    margin-block-start: auto;
   }
 
   .van {
@@ -172,7 +141,6 @@
     inset-inline-start: 50%;
     inline-size: var(--token-feature-van-width);
     margin-inline-start: calc(var(--token-feature-van-width) / -2);
-    overflow: visible;
     transform: translateX(calc((var(--way) - 1) * var(--token-feature-van-drive)));
   }
 
@@ -181,6 +149,22 @@
     stroke: var(--token-theme-color-surface-brand);
     stroke-width: 9;
     stroke-linejoin: round;
+  }
+
+  svg {
+    inline-size: 100%;
+    overflow: visible;
+  }
+
+  .van__wheels {
+    position: absolute;
+    inset: 0;
+  }
+
+  // Between the back doors and the driver.
+  .van__side {
+    position: absolute;
+    inset: 9.5% 38% 31.5% 7%;
   }
 
   .van__body {
@@ -200,8 +184,9 @@
         max(var(--token-theme-layout-gutter), calc((100% - var(--token-theme-layout-content)) / 2));
     }
 
-    .van-ride__actions {
+    .actions {
       justify-content: start;
+      inline-size: var(--token-feature-landing-words);
     }
   }
 </style>

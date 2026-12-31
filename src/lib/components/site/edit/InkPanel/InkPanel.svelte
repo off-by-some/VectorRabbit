@@ -2,7 +2,9 @@
   import type { Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import PanelSection from '$lib/components/primitives/layout/PanelSection';
-  import ColorEditor from '$lib/components/site/color/ColorEditor';
+  import ColorEditor, {
+    type Sampler,
+  } from '$lib/components/site/color/ColorEditor/ColorEditor.svelte';
   import InkSwatches from '$lib/components/site/edit/InkSwatches';
   import type { Editor } from '$lib/workspace/editor.svelte';
 
@@ -12,14 +14,13 @@
    */
   type Props = {
     editor: Editor;
-    sampling: boolean;
-    onsample: () => void;
+    sampler: Sampler;
     /** Beside the title. */
     control?: Snippet;
     grip?: Attachment<HTMLElement>;
   };
 
-  let { editor, sampling, onsample, control, grip }: Props = $props();
+  let { editor, sampler, control, grip }: Props = $props();
 </script>
 
 <PanelSection title="Colors" {control} {grip}>
@@ -28,8 +29,7 @@
     color={editor.color}
     mixed={editor.mixed}
     disabled={!editor.picked.size}
-    {sampling}
-    {onsample}
+    {sampler}
     onmix={(hex) => editor.tryColor(hex)}
     onset={(hex) => editor.useColor(hex)}
   />

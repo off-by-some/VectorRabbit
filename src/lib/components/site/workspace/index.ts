@@ -1,4 +1,5 @@
 export { default as CompareBar } from './CompareBar';
+export { default as CompareHandle } from './CompareHandle';
 export { default as CompareTags } from './CompareTags';
 export { default as Loupe } from './Loupe';
 export { default as PictureStage } from './PictureStage';
@@ -6,5 +7,6 @@ export { default as ProjectName } from './ProjectName';
 export { default as StageLayer } from './StageLayer';
 export { default as StageNote } from './StageNote';
 export { default as StepNav } from './StepNav';
+export { default as Workbench } from './Workbench';
 export { default as WorkspaceShell } from './WorkspaceShell';
 export { default as ZoomControls } from './ZoomControls';

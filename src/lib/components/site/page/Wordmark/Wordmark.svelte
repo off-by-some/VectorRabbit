@@ -5,14 +5,20 @@
 
   type Props = {
     size?: 'sm' | 'md';
-    /** Stands in for the face. */
+    /** Stands in for the face. A square. */
     mark?: Snippet;
   };
 
   let { size = 'md', mark }: Props = $props();
 </script>
 
-<a class="wordmark wordmark--{size}" href={links.home} aria-label="VectorRabbit home">
+<!-- From further down the same page, home is the top of it. -->
+<a
+  class="wordmark wordmark--{size}"
+  href={links.home}
+  aria-label="VectorRabbit home"
+  onclick={() => scrollTo({ top: 0 })}
+>
   {#if mark}<span>{@render mark()}</span>{:else}<Art name="face" height="1.8em" />{/if}VectorRabbit
 </a>
 
@@ -28,21 +34,23 @@
   }
 
   // He tilts his head at you.
-  .wordmark :global(svg) {
+  .wordmark :global(svg),
+  .wordmark :global(canvas) {
     transform-origin: 50% 80%;
     transition: transform var(--token-reference-motion-duration-normal)
       var(--token-reference-motion-easing-spring);
   }
 
   @media (hover: hover) {
-    .wordmark:hover :global(svg) {
+    .wordmark:hover :global(svg),
+    .wordmark:hover :global(canvas) {
       transform: rotate(-8deg);
     }
   }
 
   span {
     block-size: 2.2em;
-    aspect-ratio: 610 / 810;
+    aspect-ratio: 1;
   }
 
   .wordmark--sm {

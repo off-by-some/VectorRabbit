@@ -18,9 +18,9 @@
     },
   });
 
-  const rabbit = new StoryRabbit();
+  const story = new StoryRabbit();
 </script>
 
 <Story name="Default" asChild>
-  <Burrow {rabbit} {...content.burrow} />
+  <Burrow look={story.look} {...content.burrow} />
 </Story>

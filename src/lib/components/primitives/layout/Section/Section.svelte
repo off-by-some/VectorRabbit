@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Band from '$lib/components/primitives/layout/Band';
   import Header from '$lib/components/primitives/typography/Header';
 
   /** A band of an ordinary page: a title, something beside it, and what it is about. */
@@ -14,23 +15,20 @@
   let { id, title, level = 2, aside, children }: Props = $props();
 </script>
 
-<section class="section" {id} aria-label={title}>
-  <div class="section__top">
-    <Header {level} role="title">{title}</Header>
-    {@render aside?.()}
+<Band tone="page" {id} label={title}>
+  <div class="section">
+    <div class="section__top">
+      <Header {level} role="title">{title}</Header>
+      {@render aside?.()}
+    </div>
+    {@render children?.()}
   </div>
-  {@render children?.()}
-</section>
+</Band>
 
 <style lang="scss">
-  @use 'lib/components/primitives/root' as root;
-
   .section {
-    @include root.band;
-
     display: grid;
     gap: var(--token-reference-spacing-8);
-    padding-block: var(--token-theme-layout-section);
   }
 
   .section__top {

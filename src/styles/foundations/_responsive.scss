@@ -93,7 +93,8 @@ $responsive: (
   spread: (
     theme: (
       type: (
-        hero: clamp(2.75rem, 8.8vw, 8.25rem),
+        // As large as leaves "Vectors out." on one line of the picture's column.
+        hero: clamp(2.5rem, calc(var(--token-feature-landing-picture) / 5.4), 8.25rem),
         chapter: clamp(2.125rem, 4.4vw, 4rem),
         intro: clamp(1.125rem, 1.4vw, 1.25rem),
       ),
@@ -101,33 +102,36 @@ $responsive: (
     feature: (
       landing: (
         align: start,
-        columns: repeat(2, minmax(0, 1fr)),
-        hero: minmax(0, 7fr) minmax(0, 5fr),
-        gap: clamp(2rem, 4.5vw, 4rem),
-        space: min(7vh, 4rem),
-        row: 2.25rem,
-        tool: 27.5rem,
-        chapter: min(48rem, 92vh),
-        laptop: min(23rem, 30vw),
-        chooser: 100%,
+        columns: minmax(0, 1fr) var(--token-feature-landing-words),
+        words: clamp(28rem, 37.5vw, 34rem),
+        gap: clamp(2rem, 6.5vw, 6rem),
+        // What the words leave.
+        picture: calc(
+            min(
+                100vw - 2 * var(--token-theme-layout-gutter),
+                var(--token-theme-layout-content)
+              ) - var(--token-feature-landing-words) - var(--token-feature-landing-gap)
+          ),
+        space: min(8vh, 4.5rem),
+        row: 2rem,
+        tall: 49rem,
+        short: 36.5rem,
       ),
       rabbit: (
-        whole: min(clamp(18.75rem, 41vw, 37rem), 78vh),
-        apart: min(clamp(18.75rem, 50vw, 42rem), 82vh),
-        joined: min(clamp(18.75rem, 52vw, 42rem), 82vh),
+        whole: min(34rem, 88vh),
       ),
       compare: (
-        height: min(clamp(24rem, 38vw, 36rem), max(20rem, 66vh)),
+        height: 20rem,
       ),
       van: (
-        width: clamp(28.75rem, 51vw, 46rem),
-        scene: 22.5rem,
-        above: clamp(1.5rem, calc(29.6vw - 26rem), 3rem),
+        width: themes.reference('feature.landing.picture'),
+        scene: 17rem,
         turns: 1440deg,
       ),
       burrow: (
         columns: repeat(3, minmax(0, 1fr)),
         gap: 3.5rem,
+        gutter: clamp(2rem, 4.5vw, 4rem),
         carrots: 1,
       ),
     ),
@@ -152,8 +156,20 @@ $responsive: (
     feature: (
       landing: (
         gap: 1.5rem,
+        tall: 0,
+        short: 0,
+      ),
+      rabbit: (
+        whole: min(26rem, 92vh),
+      ),
+      compare: (
+        height: 88vh,
+      ),
+      van: (
+        scene: 9rem,
       ),
       burrow: (
+        gutter: 2rem,
         carrots: 0.3,
       ),
     ),

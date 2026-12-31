@@ -1,3 +1,20 @@
+<script module lang="ts">
+  export interface Pan {
+    hex: string;
+    alpha?: number;
+    /** Shown in place of the color. */
+    gradient?: string;
+    /** Left out, it goes by its number. */
+    name?: string;
+  }
+  export interface Mixer {
+    /** While a color is looked for. */
+    onmix: (hex: string) => void;
+    /** Once it is found. */
+    onmixed: () => void;
+  }
+</script>
+
 <script lang="ts">
   import Swatch from '$lib/components/primitives/forms/Swatch';
   import { fromHex, toLab } from '$lib/editing/palette.js';
@@ -5,40 +22,44 @@
   /** Pans of color to pick from. Room for two rows is always kept, so a few more or less
    *  never move what is underneath. Or a single `line` of them, which scrolls. */
   type Props = {
-    colors: { hex: string; alpha?: number; gradient?: string }[];
+    colors: readonly Pan[];
     chosen?: number;
     /** Show the number keys that pick them. */
     numbered?: boolean;
-    line?: boolean;
+    /** Two rows are always kept in a `grid`, a `row` is one, and a `line` is one that scrolls. */
+    layout?: 'grid' | 'row' | 'line';
     disabled?: boolean;
     onpick: (index: number) => void;
     /** Pointed at with a mouse; null when it leaves. */
     onhover?: (index: number | null) => void;
+    /** Adds a pan for mixing any other color. */
+    mixer?: Mixer;
   };
 
   let {
     colors,
     chosen = -1,
     numbered = false,
-    line = false,
+    layout = 'grid',
     disabled = false,
     onpick,
     onhover,
+    mixer,
   }: Props = $props();
 
   const isPale = (hex: string) => toLab(fromHex(hex))[0] > 62;
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class={['swatch-grid', line && 'swatch-grid--line']} onpointerleave={() => onhover?.(null)}>
-  {#each colors as { hex, alpha, gradient }, i (i)}
+<div class={['swatch-grid', `swatch-grid--${layout}`]} onpointerleave={() => onhover?.(null)}>
+  {#each colors as { hex, alpha, gradient, name }, i (i)}
     <span class={gradient ? 'shaded' : isPale(hex) ? 'pale' : 'deep'}>
       <Swatch
         color={hex}
         {alpha}
         image={gradient}
         {disabled}
-        label="Color {i + 1}, {gradient ? 'gradient' : hex}"
+        label={name ?? `Color ${i + 1}, ${gradient ? 'gradient' : hex}`}
         pressed={i === chosen}
         onpointerenter={(event: PointerEvent) => event.pointerType === 'mouse' && onhover?.(i)}
         onpick={() => onpick(i)}
@@ -47,6 +68,15 @@
       </Swatch>
     </span>
   {/each}
+  {#if mixer}
+    <Swatch
+      label="Any other color"
+      color={colors[chosen]?.hex ?? '#ee5c50'}
+      image="conic-gradient(#ee5c50, #e9af48, #55afa0, #4c9cc9, #7a7be0, #ec7f98, #ee5c50)"
+      onmix={mixer.onmix}
+      onmixed={mixer.onmixed}
+    />
+  {/if}
 </div>
 
 <style lang="scss">
@@ -57,6 +87,13 @@
     align-content: start;
     gap: var(--token-reference-spacing-2);
     min-block-size: calc(2 * var(--token-component-swatch-size) + var(--token-reference-spacing-2));
+  }
+
+  .swatch-grid--row {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: none;
+    min-block-size: 0;
   }
 
   .swatch-grid--line {

@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { ICONS, type IconName } from './icons';
+  import { ICONS, SOLID, type IconName } from './icons';
 
   /** `size` is in px at the page's normal scale; like everything else, it follows the root. */
   type Props = { name: IconName; size?: number; weight?: number };
 
   let { name, size = 20, weight = 2 }: Props = $props();
 
-  // Step symbols are solid shapes; everything else is drawn with a line.
-  const solid = $derived(name.startsWith('step-'));
+  const solid = $derived(SOLID.has(name));
 </script>
 
 <svg

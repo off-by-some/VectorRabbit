@@ -1,3 +1,11 @@
+<script module lang="ts">
+  /** Taking a color from the picture itself. */
+  export interface Sampler {
+    active: boolean;
+    toggle: () => void;
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import IconButton from '$lib/components/primitives/actions/IconButton';
@@ -11,26 +19,17 @@
     /** Several colors at once: the field says so until one is chosen for all of them. */
     mixed?: boolean;
     disabled?: boolean;
-    sampling: boolean;
+    /** Left out where there is no picture to take one from. */
+    sampler?: Sampler;
     /** While a picker is dragged, or a code typed. Null when it isn't a color yet. */
     onmix: (hex: string | null) => void;
     /** Settled on. */
     onset: (hex: string) => void;
-    onsample: () => void;
     /** Another control beside these. */
     children?: Snippet;
   };
 
-  let {
-    color,
-    mixed = false,
-    disabled = false,
-    sampling,
-    onmix,
-    onset,
-    onsample,
-    children,
-  }: Props = $props();
+  let { color, mixed = false, disabled = false, sampler, onmix, onset, children }: Props = $props();
 
   let latest = '';
   let invalid = $state(false);
@@ -62,15 +61,15 @@
       if (hex) onset(hex);
     }}
   />
-  <IconButton
-    icon="eyedropper"
-    variant="raised"
-    tip="end"
-    label="Copy a color from the picture"
-    pressed={sampling}
-    {disabled}
-    onclick={onsample}
-  />
+  {#if sampler}<IconButton
+      icon="eyedropper"
+      variant="raised"
+      tip="end"
+      label="Copy a color from the picture"
+      pressed={sampler.active}
+      {disabled}
+      onclick={sampler.toggle}
+    />{/if}
   {@render children?.()}
 </div>
 

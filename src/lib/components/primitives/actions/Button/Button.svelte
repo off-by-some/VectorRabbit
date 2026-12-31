@@ -8,6 +8,8 @@
     variant?: 'primary' | 'soft' | 'raised' | 'quiet';
     size?: 'md' | 'lg' | 'xl';
     icon?: IconName;
+    /** Puts the icon after the words. */
+    trailing?: boolean;
     /** To keep a button reachable while it can't be used, pass `aria-disabled` instead. */
     disabled?: boolean;
     onclick?: (event: MouseEvent) => void;
@@ -20,14 +22,21 @@
     variant = 'primary',
     size = 'md',
     icon,
+    trailing = false,
     disabled = false,
     onclick,
     children,
     ...rest
   }: Props = $props();
 
-  const ICON_SIZE = { md: 18, lg: 20, xl: 24 };
+  const ICON_SIZE = { md: 18, lg: 20, xl: 28 };
 </script>
+
+{#snippet symbol(name: IconName)}
+  <span class={['button__icon', trailing && 'button__icon--trailing']}>
+    <Icon {name} size={ICON_SIZE[size]} weight={2.8} />
+  </span>
+{/snippet}
 
 <svelte:element
   this={href && !disabled ? 'a' : 'button'}
@@ -38,9 +47,9 @@
   {onclick}
   {...rest}
 >
-  {#if icon}<span class="button__icon">
-      <Icon name={icon} size={ICON_SIZE[size]} weight={2.8} />
-    </span>{/if}{@render children?.()}
+  {#if icon && !trailing}{@render symbol(
+      icon,
+    )}{/if}{@render children?.()}{#if icon && trailing}{@render symbol(icon)}{/if}
 </svelte:element>
 
 <style lang="scss">
@@ -65,6 +74,11 @@
   .button--xl {
     min-block-size: var(--token-component-control-size-xl);
     font-size: var(--token-theme-type-lead);
+  }
+
+  // Close enough to the last word to read as part of it.
+  .button__icon--trailing {
+    margin-inline: calc(-1 * var(--token-reference-spacing-1));
   }
 
   .button--primary {

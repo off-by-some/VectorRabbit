@@ -12,14 +12,14 @@
   import CompareTags from '$lib/components/site/workspace/CompareTags';
   import StageLayer from '$lib/components/site/workspace/StageLayer';
   import StageNote from '$lib/components/site/workspace/StageNote';
-  import { links } from '$lib/router.svelte';
+  import type { Step } from '$lib/projects/types';
   import { plural } from '$lib/utils/format';
   import type { Stage } from '$lib/workspace/stage.svelte';
   import type { Workspace } from '$lib/workspace/workspace.svelte';
 
-  type Props = { workspace: Workspace; stage: Stage };
+  type Props = { workspace: Workspace; stage: Stage; onstep: (step: Step) => void };
 
-  let { workspace, stage }: Props = $props();
+  let { workspace, stage, onstep }: Props = $props();
 
   let sampling = $state(false);
   let asking = $state(false);
@@ -42,6 +42,7 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (!stage.hears(event)) return;
     if (event.key === 'Escape') sampling = false;
     if (edited || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return;
     event.preventDefault();
@@ -77,7 +78,7 @@
   {#if edited}
     <EditedNotice ondiscard={() => (asking = true)} />
   {:else}
-    <ColorPanel {workspace} {sampling} onsample={() => (sampling = !sampling)} />
+    <ColorPanel {workspace} sampler={{ active: sampling, toggle: () => (sampling = !sampling) }} />
     <DetailPanel {workspace} />
     <KindPanel {workspace} />
     <QualityPanel {workspace} />
@@ -92,7 +93,7 @@
     <Button
       size="lg"
       icon="step-edit"
-      href={links.work(workspace.id, 'edit')}
+      onclick={() => onstep('edit')}
       disabled={!settled || !workspace.vector}
     >
       Edit the shapes

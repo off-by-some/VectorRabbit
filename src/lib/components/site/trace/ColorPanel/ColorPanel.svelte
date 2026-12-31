@@ -4,14 +4,16 @@
   import Slider from '$lib/components/primitives/forms/Slider';
   import Stepper from '$lib/components/primitives/forms/Stepper';
   import PanelSection from '$lib/components/primitives/layout/PanelSection';
-  import ColorEditor from '$lib/components/site/color/ColorEditor';
+  import ColorEditor, {
+    type Sampler,
+  } from '$lib/components/site/color/ColorEditor/ColorEditor.svelte';
   import SwatchGrid from '$lib/components/site/color/SwatchGrid';
   import { MAX_COLORS, MIN_COLORS } from '$lib/editing/palette.js';
   import type { Workspace } from '$lib/workspace/workspace.svelte';
 
-  type Props = { workspace: Workspace; sampling: boolean; onsample: () => void };
+  type Props = { workspace: Workspace; sampler: Sampler };
 
-  let { workspace, sampling, onsample }: Props = $props();
+  let { workspace, sampler }: Props = $props();
 
   const settings = $derived(workspace.settings);
   const limited = $derived(settings.mode === 'palette');
@@ -59,8 +61,7 @@
       {#if limited && chosen}
         <ColorEditor
           color={chosen.hex}
-          {sampling}
-          {onsample}
+          {sampler}
           onmix={(hex) => hex && workspace.setColor({ hex }, true)}
           onset={(hex) => workspace.setColor({ hex })}
         >

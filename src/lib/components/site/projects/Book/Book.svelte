@@ -31,7 +31,11 @@
 </svelte:element>
 
 <style lang="scss">
+  @use 'lib/components/primitives/root' as root;
+
   .book {
+    @include root.lift;
+
     position: relative;
     display: grid;
     grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
@@ -44,13 +48,6 @@
     // A cover's lettering goes by the cover's color, whatever the theme.
     color: var(--token-theme-color-marks-handle);
     text-align: start;
-    transition: transform var(--token-reference-motion-duration-normal)
-      var(--token-reference-motion-easing-spring);
-
-    &:hover {
-      transform: translateY(-0.375rem) rotate(-1.5deg);
-    }
-
     // The spine.
     &::before {
       content: '';

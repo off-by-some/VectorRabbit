@@ -1,31 +1,23 @@
 <script lang="ts">
   import { follow } from '$lib/components/primitives/behavior/follow';
-  import {
-    placeOf,
-    reachOf,
-    withHandleAt,
-    type Gradient,
-    type Handle,
-    type Place,
-  } from '$lib/editing/gradient';
+  import { placeOf, reachOf, withHandleAt, type Handle, type Place } from '$lib/editing/gradient';
   import { clamp } from '$lib/utils/format';
   import type { Camera } from '$lib/workspace/camera.svelte';
+  import type { Editor } from '$lib/workspace/editor.svelte';
 
   /** Where a gradient sits in the picture, with a handle for everything that can move. */
   type Props = {
     camera: Camera;
     /** How wide the traced picture is, in its own units. */
-    units: number;
-    gradient: Gradient;
-    stop: number;
-    onpick: (index: number) => void;
-    /** While one is dragged. */
-    ontry: (gradient: Gradient) => void;
-    /** Once it is let go. */
-    onsettle: () => void;
+    units?: number;
+    /** The handles show while what is selected shares a gradient. */
+    editor: Editor;
   };
 
-  let { camera, units, gradient, stop, onpick, ontry, onsettle }: Props = $props();
+  let { camera, units = camera.picture.width, editor }: Props = $props();
+
+  // Read only where there is one.
+  const gradient = $derived(editor.gradient!);
 
   const STEP = 1;
   /** Handles stay this far inside the stage, so they can always be reached. */
@@ -77,15 +69,16 @@
 
   function grab(event: PointerEvent, handle: Handle, place: Place) {
     if (event.button) return;
-    if (typeof handle === 'number') onpick(handle);
-    const start = { x: event.clientX, y: event.clientY };
+    if (typeof handle === 'number') editor.pickStop(handle);
+    const start = camera.placeOf(event);
     const before = gradient;
     follow(event, {
-      onmove: ({ clientX, clientY }) => {
-        const [x, y] = [(clientX - start.x) / scale, (clientY - start.y) / scale];
-        ontry(withHandleAt(before, handle, [place[0] + x, place[1] + y]));
+      onmove: (now) => {
+        const { x: right, y: down } = camera.placeOf(now);
+        const [x, y] = [(right - start.x) / scale, (down - start.y) / scale];
+        editor.tryGradient(withHandleAt(before, handle, [place[0] + x, place[1] + y]));
       },
-      onend: onsettle,
+      onend: () => editor.settle(),
     });
   }
 
@@ -98,39 +91,39 @@
     }[event.key];
     if (!by) return;
     event.preventDefault();
-    ontry(withHandleAt(gradient, handle, [x + by[0] / scale, y + by[1] / scale]));
+    editor.tryGradient(withHandleAt(gradient, handle, [x + by[0] / scale, y + by[1] / scale]));
   }
 </script>
 
-<div class="gradient-handles">
-  <svg aria-hidden="true">
-    {#each ['under', 'over'] as layer (layer)}
-      <g class={layer}>
-        {#if gradient.kind === 'round'}
-          <ellipse
-            rx={rim.reach}
-            ry={rim.width}
-            transform="translate({rim.center.join(' ')}) rotate({rim.angle})"
-          />
-        {/if}
-        <path d="M{line[0].join(' ')}L{line[1].join(' ')}" />
-      </g>
+{#if editor.gradient}<div class="gradient-handles">
+    <svg aria-hidden="true">
+      {#each ['under', 'over'] as layer (layer)}
+        <g class={layer}>
+          {#if gradient.kind === 'round'}
+            <ellipse
+              rx={rim.reach}
+              ry={rim.width}
+              transform="translate({rim.center.join(' ')}) rotate({rim.angle})"
+            />
+          {/if}
+          <path d="M{line[0].join(' ')}L{line[1].join(' ')}" />
+        </g>
+      {/each}
+    </svg>
+    {#each handles as { handle, place, color, label } (handle)}
+      <button
+        type="button"
+        class={{ held: handle === editor.stop, plain: !color }}
+        aria-label="{label}, on the picture"
+        style:--x="{within(place)[0]}px"
+        style:--y="{within(place)[1]}px"
+        style:--color={color}
+        onpointerdown={(event) => grab(event, handle, place)}
+        onkeydown={(event) => onkeydown(event, handle, place)}
+        onkeyup={() => editor.settle()}
+      ></button>
     {/each}
-  </svg>
-  {#each handles as { handle, place, color, label } (handle)}
-    <button
-      type="button"
-      class={{ held: handle === stop, plain: !color }}
-      aria-label="{label}, on the picture"
-      style:--x="{within(place)[0]}px"
-      style:--y="{within(place)[1]}px"
-      style:--color={color}
-      onpointerdown={(event) => grab(event, handle, place)}
-      onkeydown={(event) => onkeydown(event, handle, place)}
-      onkeyup={onsettle}
-    ></button>
-  {/each}
-</div>
+  </div>{/if}
 
 <style lang="scss">
   .gradient-handles {

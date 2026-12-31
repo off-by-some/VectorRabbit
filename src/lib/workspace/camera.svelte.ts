@@ -21,6 +21,8 @@ export class Camera {
   x = $state(0);
   y = $state(0);
   stage = $state.raw({ width: 0, height: 0 });
+  /** The stage on the page. */
+  element: HTMLElement | null = null;
   picture = $state.raw({ width: 1, height: 1 });
   insets = $state.raw<Insets>({ top: 0, right: 0, bottom: 0, left: 0 });
 
@@ -44,6 +46,16 @@ export class Camera {
   );
 
   #glide = 0;
+
+  /**
+   * Where on the stage a pointer is. The stage can be shown smaller than it is laid out, as on
+   * the landing page's laptop, so a pixel on the screen may be several here.
+   */
+  placeOf({ clientX, clientY }: { clientX: number; clientY: number }): Point {
+    const box = this.element!.getBoundingClientRect();
+    const shown = box.width / this.stage.width || 1;
+    return { x: (clientX - box.left) / shown, y: (clientY - box.top) / shown };
+  }
 
   /** The stage, the picture or the room around it changed. */
   resize(stage: Camera['stage'], picture: Camera['picture'], insets: Insets) {

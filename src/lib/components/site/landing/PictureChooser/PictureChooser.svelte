@@ -13,7 +13,7 @@
 </script>
 
 <div class="picture-chooser">
-  <Button size="xl" icon="up" onclick={onchoose}>{copy.choose}</Button>
+  <Button size="xl" icon="picture" trailing onclick={onchoose}>{copy.choose}</Button>
   <p class="picture-chooser__drop">{copy.drop}</p>
   <p class="picture-chooser__rule">{copy.samples}</p>
   <div class="picture-chooser__samples">
@@ -26,6 +26,8 @@
 </div>
 
 <style lang="scss">
+  @use 'lib/components/primitives/root' as root;
+
   .picture-chooser {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -68,14 +70,10 @@
   }
 
   button {
+    @include root.lift;
+
     aspect-ratio: 4 / 3;
     border-radius: var(--token-reference-radius-sm);
     overflow: hidden;
-    transition: transform var(--token-reference-motion-duration-normal)
-      var(--token-reference-motion-easing-spring);
-
-    &:hover {
-      transform: translateY(-0.375rem) rotate(-1.5deg);
-    }
   }
 </style>

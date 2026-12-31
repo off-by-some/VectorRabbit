@@ -10,7 +10,6 @@
 <path style="fill:var(--token-theme-color-art-gold)" d="M628 196V228H612Q600 228 600 212T612 196Z"/>
 <rect style="fill:var(--token-theme-color-art-ink)" x="600" y="300" width="40" height="18" rx="6"/>
 <rect style="fill:var(--token-theme-color-art-ink)" x="0" y="300" width="40" height="18" rx="6"/>
-<circle style="fill:var(--token-theme-color-art-gold)" cx="216" cy="154" r="98"/>
 </g>
 <g id="van-wheel">
 <circle style="fill:var(--token-theme-color-art-ink)" r="54"/>

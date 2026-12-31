@@ -1,16 +1,15 @@
 <script lang="ts">
   import Icon from '$lib/components/primitives/media/Icon';
   import type { Step } from '$lib/projects/types';
-  import { links } from '$lib/router.svelte';
 
   type Props = {
-    id: string;
     step: Step;
     /** Editing and exporting wait for the first trace. */
     ready: boolean;
+    onstep: (step: Step) => void;
   };
 
-  let { id, step, ready }: Props = $props();
+  let { step, ready, onstep }: Props = $props();
 
   const STEPS = [
     { step: 'trace', label: 'Trace' },
@@ -21,13 +20,14 @@
 
 <nav aria-label="Steps">
   {#each STEPS as item (item.step)}
-    <a
-      href={ready || item.step === 'trace' ? links.work(id, item.step) : undefined}
+    <button
+      type="button"
+      onclick={() => onstep(item.step)}
       aria-current={item.step === step ? 'step' : undefined}
-      aria-disabled={!ready && item.step !== 'trace'}
+      disabled={!ready && item.step !== 'trace'}
     >
       <Icon name="step-{item.step}" size={18} />{item.label}
-    </a>
+    </button>
   {/each}
 </nav>
 
@@ -43,7 +43,7 @@
     background: var(--token-feature-steps-tray);
   }
 
-  a {
+  button {
     @include root.control;
 
     --icon: var(--token-theme-color-icon-idle);
@@ -62,7 +62,7 @@
       color: var(--token-feature-steps-current-text);
     }
 
-    &[aria-disabled='true'] {
+    &:disabled {
       color: var(--token-theme-color-text-secondary);
     }
 

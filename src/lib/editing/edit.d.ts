@@ -39,6 +39,8 @@ export interface Change {
 }
 
 export function readDoc(svg: string): Doc;
+/** A group's name, as the id it has in a file. */
+export function idFrom(name: string): string;
 export function writeSvg(doc: Doc, state: EditState): string;
 export function chainOf(state: EditState, id: number | null): number[];
 export function members(state: EditState, id: number): Shape[];
@@ -63,6 +65,8 @@ export function group(
 export function ungroup(doc: Doc, state: EditState, list: Shape[]): Change;
 /** `ink` is a hex color, or the text of a gradient. */
 export function recolor(doc: Doc, state: EditState, list: Shape[], ink: string): Change;
+/** Where these shapes are now, after changes made elsewhere. */
+export function sameShapes(state: EditState, list: Iterable<Shape>): Shape[];
 export function remove(state: EditState, list: Shape[]): Change;
 export function hasGradient(doc: Doc, list: Shape[]): boolean;
 export function pieces(list: Shape[]): number;

@@ -38,6 +38,16 @@
   );
 }
 
+// Picked up a little, for a picture that can be pressed.
+@mixin lift {
+  transition: transform var(--token-reference-motion-duration-normal)
+    var(--token-reference-motion-easing-spring);
+
+  @include hover {
+    transform: translateY(-0.375rem) rotate(-1.5deg);
+  }
+}
+
 // A small square of color.
 @mixin chip($size) {
   flex: none;

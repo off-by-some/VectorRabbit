@@ -1,21 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Header from '$lib/components/primitives/typography/Header';
+  import Band from '$lib/components/primitives/layout/Band';
   import BurrowRoom from '$lib/components/site/landing/BurrowRoom';
-  import { burrowRun } from '$lib/landing/burrow-run';
-  import { COATS } from '$lib/landing/rabbit';
+  import ChapterWords from '$lib/components/site/landing/ChapterWords';
+  import { burrowRun, type Stance } from '$lib/landing/burrow-run';
+  import type { Look } from '$lib/landing/look';
   import { ROOMS, type RoomName } from '$lib/landing/rooms';
-  import type { StoryRabbit } from '$lib/landing/story.svelte';
 
   /** Under the van's road: where the rabbit lives, and the questions people ask. */
   type Props = {
-    rabbit: StoryRabbit;
+    /** Of the rabbit who lives here. */
+    look: Look;
     title: string;
     text: string;
     rooms: Record<RoomName, { label: string; question: string; answer: string }>;
   };
 
-  let { rabbit, title, text, rooms }: Props = $props();
+  let { look, title, text, rooms }: Props = $props();
 
   // How tall they are, and where they grow.
   const CARROTS = [
@@ -24,86 +25,69 @@
     { at: '24%', height: 4.625, color: 'var(--token-theme-color-art-accent-soft)' },
   ];
 
+  /** How he is in each room. He is in two of them while he goes from one to the other. */
+  let stances = $state.raw<(Stance | null)[]>(ROOMS.map(() => null));
+
   let list: HTMLElement;
   onMount(() =>
     burrowRun(
       [...list.querySelectorAll<HTMLElement>('.room')],
       ROOMS.map(({ spot }) => spot),
+      (room, stance) => {
+        stances = stances.map((old, i) => (i === room ? stance : old));
+      },
     ),
   );
 </script>
 
-<section
-  class="burrow"
-  style:--fur={COATS[rabbit.coat].fur}
-  style:--trim={COATS[rabbit.coat].muzzle}
->
-  <div class="shaft"></div>
-  {#each CARROTS as { at, height, color } (at)}
-    <svg
-      class="carrot"
-      viewBox="0 0 60 150"
-      aria-hidden="true"
-      style:--at={at}
-      style:--long="{height}rem"
-      style:--carrot={color}
-    >
-      <use href="#carrot" />
-    </svg>
-  {/each}
+<Band tone="soil">
   <ul bind:this={list}>
-    <li class="words">
-      <Header role="chapter">{title}</Header>
-      <p>{text}</p>
-    </li>
-    {#each ROOMS as { name } (name)}
-      <li class="room room--{name}"><BurrowRoom room={name} {...rooms[name]} /></li>
+    <li class="words"><ChapterWords {title} {text} /></li>
+    {#each ROOMS as { name }, i (name)}
+      <li class="room room--{name}">
+        <BurrowRoom room={name} {...rooms[name]} {look} stance={stances[i]} />
+      </li>
     {/each}
   </ul>
-</section>
+  {#snippet bleed()}
+    <div class="shaft"></div>
+    {#each CARROTS as { at, height, color } (at)}
+      <svg
+        class="carrot"
+        viewBox="0 0 60 150"
+        aria-hidden="true"
+        style:--at={at}
+        style:--long="{height}rem"
+        style:--carrot={color}
+      >
+        <use href="#carrot" />
+      </svg>
+    {/each}
+  {/snippet}
+</Band>
 
 <style lang="scss">
-  @use 'lib/components/primitives/root' as root;
   @use 'environments';
 
   // Measured on the drawings, 400 wide and 250 tall: a door's top and the floor.
   $door: 31%;
   $floor: 51.5%;
 
-  .burrow {
-    @include root.band;
-
-    --gap: var(--token-feature-burrow-gap);
-    --gutter: clamp(2rem, var(--token-feature-landing-gap), 4rem);
-
-    position: relative;
-    overflow: hidden;
-    padding-block: calc(var(--token-feature-landing-space) * 1.3) var(--token-feature-landing-space);
-    background: var(--token-theme-color-surface-soil);
-    color: var(--token-theme-color-text-on-soil);
-    text-align: var(--token-feature-landing-align);
-  }
-
   ul {
-    position: relative;
+    --gap: var(--token-feature-burrow-gap);
+    --gutter: var(--token-feature-burrow-gutter);
+
     display: grid;
     grid-template-columns: var(--token-feature-burrow-columns);
     justify-content: center;
     gap: var(--gap) var(--gutter);
+    // Down past the roots.
+    margin-block-start: calc(var(--token-feature-landing-space) * 0.3);
+    text-align: var(--token-feature-landing-align);
   }
 
   .words {
     align-self: center;
-    display: grid;
-    justify-items: var(--token-feature-landing-align);
-    gap: var(--token-reference-spacing-5);
-  }
-
-  p {
-    max-inline-size: 25em;
-    font-size: var(--token-theme-type-intro);
-    font-weight: var(--token-reference-typography-weight-medium);
-    text-wrap: balance;
   }
 
   .room {

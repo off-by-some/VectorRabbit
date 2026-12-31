@@ -86,6 +86,7 @@ function step(doc, n) {                    // one curve as text, a line where it
 }
 const outline = (doc, loops) => loops.map(loop => row('M', points(doc, loop[0]).slice(0, 2)) + loop.map(n => step(doc, n)).join('') + 'z').join('');
 
+export const idFrom = text => text.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[^\p{L}_]+|-+$/gu, '') || 'group';
 const attr = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 export function writeSvg(doc, state) {
   const {shapes, groups} = shown(state), root = {list: []}, nodes = new Map(groups.map(g => [g.id, {g, list: []}]));
@@ -125,7 +126,7 @@ export function writeSvg(doc, state) {
   });
 
   const name = text => {                   // layer names in other editors come from ids, which hold no spaces and never repeat
-    const stem = text.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[^\p{L}_]+|-+$/gu, '') || 'group'; let id = stem;
+    const stem = idFrom(text); let id = stem;
     for (let i = 2; taken.has(id); i++) id = `${stem}-${i}`;
     taken.add(id); return ` id="${id}"`;
   };
@@ -317,6 +318,10 @@ export function recolor(doc, state, list, ink) {   // ink: a hex color, or the t
     next = tidy(doc, next, id, {limit: 0}); for (const s of next.shapes) if (s.group === id && s.paint === paint) marked.add(s);
   }
   return {state: next, picked: next.shapes.filter(s => marked.has(s))};
+}
+const outlines = shape => (shape.parts || [shape]).map(p => p.d);
+export function sameShapes(state, list) {   // the shapes that are where these were, after colors changed or shapes merged or came apart
+  const held = new Set([...list].flatMap(outlines)); return state.shapes.filter(s => outlines(s).some(d => held.has(d)));
 }
 export function remove(state, list) {
   const gone = new Set(list); return {state: prune({...state, cut: true, shapes: state.shapes.filter(s => !gone.has(s))}), picked: []};

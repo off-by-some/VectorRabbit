@@ -5,7 +5,7 @@
    * differently with `coat`.
    */
   type Props = {
-    name: 'cupcake' | 'face' | 'laptop' | 'rabbit' | 'rocket' | 'sailboat' | 'toucan';
+    name: 'cupcake' | 'face' | 'rabbit' | 'rocket' | 'sailboat' | 'toucan';
     label?: string;
     coat?: 'plain' | 'negative' | 'accent' | 'on-brand';
     /** Set one side and the other follows: "4rem", "80%". Left out, it fills its box. */
@@ -16,7 +16,6 @@
 
   const RATIO: Partial<Record<Props['name'], string>> = {
     face: '590/790',
-    laptop: '520/400',
     rabbit: '1080/1885',
   };
 </script>

@@ -12,16 +12,15 @@
       layout: 'fullscreen',
       docs: {
         description: {
-          component:
-            'Drag the picture to look around, the bar to compare and the slider to grow it.',
+          component: 'Drag the bar to compare and the slider to grow it.',
         },
       },
     },
   });
 
-  const rabbit = new StoryRabbit();
+  const story = new StoryRabbit();
 </script>
 
 <Story name="Default" asChild>
-  <SizeCompare {rabbit} {...content.size} />
+  <SizeCompare {...story.drawing} {...content.size} />
 </Story>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '$lib/components/primitives/media/Icon';
+  import CompareHandle from '$lib/components/site/workspace/CompareHandle';
   import { clamp } from '$lib/utils/format';
   import type { Stage } from '$lib/workspace/stage.svelte';
 
@@ -53,15 +53,15 @@
     if (event.button) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    grabbed = event.clientX - at;
+    grabbed = camera.placeOf(event).x - at;
   }}
   onpointermove={(event) => {
-    if (grabbed !== null) move(event.clientX - grabbed);
+    if (grabbed !== null) move(camera.placeOf(event).x - grabbed);
   }}
   onpointerup={() => (grabbed = null)}
   onpointercancel={() => (grabbed = null)}
 >
-  <span><Icon name="compare" size={22} weight={2.4} /></span>
+  <CompareHandle />
 </div>
 
 <style lang="scss">
@@ -74,30 +74,5 @@
     cursor: ew-resize;
     touch-action: none;
     outline: none;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inline-size: 0.25rem;
-      background: var(--token-theme-color-marks-halo);
-      box-shadow: 0 0 0 1px var(--token-theme-color-marks-handle);
-    }
-  }
-
-  span {
-    position: relative;
-    display: grid;
-    place-items: center;
-    inline-size: 3rem;
-    block-size: 3rem;
-    border: 0.25rem solid var(--token-theme-color-marks-halo);
-    border-radius: var(--token-reference-radius-full);
-    background: var(--token-theme-color-marks-handle);
-    color: var(--token-theme-color-marks-halo);
-
-    .compare-bar:focus-visible & {
-      outline: var(--token-theme-focus-outline);
-    }
   }
 </style>

@@ -5,7 +5,7 @@ import {
   blinkAt,
   CROUCH,
   fidget,
-  furOf,
+  outlineOf,
   pose,
   SETTLED,
   SIZE,
@@ -75,7 +75,7 @@ export function meadowRun({ scene, shapes, scenery, runner, flip, fur, trim, sli
   function wear() {
     const width = Math.abs(face) < 0.08 ? 0.08 * Math.sign(face || 1) : face;
     const now = fidget(shown, sway, blinkAt(rested));
-    fur.setAttribute('d', furOf(now));
+    fur.setAttribute('d', outlineOf(now, 'fur'));
     trim.setAttribute('d', trimOf(now));
     flip.setAttribute('transform', `matrix(${width} 0 0 1 ${SIZE.middle * (1 - width)} 0)`);
   }

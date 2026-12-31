@@ -12,6 +12,7 @@ import {
   remove,
   rename,
   sameColor,
+  sameShapes,
   setHidden,
   shown,
   ungroup,
@@ -329,6 +330,17 @@ export class Editor {
     this.trial = null;
     this.#onedit();
   }
+  /** Takes up changes made in another editor of the same drawing. What is selected here stays selected. */
+  adopt(state: EditState) {
+    if (state === this.state) return;
+    this.picked = new Set(sameShapes(state, this.picked));
+    this.state = state;
+    this.#past = [];
+    this.#future = [];
+    this.offered = [];
+    this.trial = null;
+  }
+
   #travel(from: Moment[], what: string): [Moment[], Moment] | undefined {
     const next = from.at(-1);
     if (!next) return;

@@ -1,24 +1,40 @@
 <script lang="ts">
   import Header from '$lib/components/primitives/typography/Header';
+  import RunningRabbit from '$lib/components/site/landing/RunningRabbit';
+  import type { Stance } from '$lib/landing/burrow-run';
+  import { SIZE } from '$lib/landing/gait';
+  import type { Look } from '$lib/landing/look';
   import type { RoomName } from '$lib/landing/rooms';
 
-  /**
-   * A room under the road, with a question and its answer. `burrowRun` moves the rabbit that is
-   * drawn in it, who wears --fur and --trim.
-   */
-  type Props = { room: RoomName; label: string; question: string; answer: string };
+  /** A room under the road, with a question and its answer. */
+  type Props = {
+    room: RoomName;
+    label: string;
+    question: string;
+    answer: string;
+    /** The rabbit, while he is in. */
+    stance: Stance | null;
+    look: Look;
+  };
 
-  let { room, label, question, answer }: Props = $props();
+  let { room, label, question, answer, stance, look }: Props = $props();
+
+  // How large he is in a drawing 400 wide, and where he stands.
+  const SCALE = 0.178;
+  const FLOOR = 224;
 </script>
 
 <div class="burrow-room">
   <svg viewBox="0 0 400 250" role="img" aria-label={label}>
     <use href="#den-{room}" />
-    <g data-bunny visibility="hidden">
-      <path class="halo" />
-      <path class="fur" />
-      <path class="trim" />
-    </g>
+    {#if stance}
+      <g
+        transform="translate({stance.x} {FLOOR}) scale({SCALE *
+          stance.face} {SCALE}) translate({-SIZE.middle} {-SIZE.ground})"
+      >
+        <RunningRabbit {look} pose={stance.pose} />
+      </g>
+    {/if}
   </svg>
   <Header level={3} role="name">{question}</Header>
   <p>{answer}</p>
@@ -38,21 +54,6 @@
     margin-block-end: var(--token-reference-spacing-3);
     overflow: hidden;
     border-radius: 27% 27% 7% 7% / 43% 43% 11% 11%;
-  }
-
-  .halo {
-    fill: var(--token-theme-color-art-paper);
-    stroke: var(--token-theme-color-art-paper);
-    stroke-width: 44;
-    stroke-linejoin: round;
-  }
-
-  .fur {
-    fill: var(--fur);
-  }
-
-  .trim {
-    fill: var(--trim);
   }
 
   p {

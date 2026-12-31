@@ -7,6 +7,7 @@
   import IconButton from '$lib/components/primitives/actions/IconButton';
   import Button from '$lib/components/primitives/actions/Button';
   import Panel from '$lib/components/primitives/layout/Panel';
+  import PanelSection from '$lib/components/primitives/layout/PanelSection';
   import { swipe } from '$lib/components/primitives/behavior/swipe';
   import Toast from '$lib/components/primitives/status/Toast';
   import Card from '$lib/components/primitives/surfaces/Card';
@@ -22,7 +23,7 @@
   import StageNote from '$lib/components/site/workspace/StageNote';
   import type { Shape } from '$lib/editing/edit.js';
   import { fillWith } from '$lib/picture/vector';
-  import { links } from '$lib/router.svelte';
+  import type { Step } from '$lib/projects/types';
   import { plural } from '$lib/utils/format';
   import { isTouch } from '$lib/utils/platform';
   import { token } from '$lib/utils/tokens';
@@ -31,9 +32,9 @@
   import type { Stage } from '$lib/workspace/stage.svelte';
   import type { Workspace } from '$lib/workspace/workspace.svelte';
 
-  type Props = { workspace: Workspace; stage: Stage; editor: Editor };
+  type Props = { workspace: Workspace; stage: Stage; editor: Editor; onstep: (step: Step) => void };
 
-  let { workspace, stage, editor }: Props = $props();
+  let { workspace, stage, editor, onstep }: Props = $props();
 
   let sampling = $state(false);
   let spaceHeld = $state(false);
@@ -142,6 +143,7 @@
   });
 
   function onkeydown(event: KeyboardEvent) {
+    if (!stage.hears(event)) return;
     const target = event.target as Element;
     if (target.closest('input:not([type=range])')) return;
     const key = event.key.toLowerCase();
@@ -191,16 +193,8 @@
 {/snippet}
 
 <StageLayer camera={stage.camera}>
-  {#if gradient && !sampling && editor.tool !== 'hand'}
-    <GradientHandles
-      camera={stage.camera}
-      units={vector.width}
-      {gradient}
-      stop={editor.stop}
-      onpick={(index) => editor.pickStop(index)}
-      ontry={(next) => editor.tryGradient(next)}
-      onsettle={() => editor.settle()}
-    />
+  {#if !sampling && editor.tool !== 'hand'}
+    <GradientHandles camera={stage.camera} units={vector.width} {editor} />
   {/if}
   {#snippet top()}
     <EditTools {editor} exact={vector.limited} />
@@ -240,19 +234,25 @@
   {/if}
   <InkPanel
     {editor}
-    {sampling}
-    onsample={() => (sampling = !sampling)}
+    sampler={{ active: sampling, toggle: () => (sampling = !sampling) }}
     grip={wide.current ? undefined : swipe((way) => (tray.low = way === 'down'))}
   >
     {#snippet control()}{@render fold('down', 'Hide colors and groups')}{/snippet}
   </InkPanel>
-  <GroupList {editor} />
+  <PanelSection
+    title="Groups"
+    note={editor.state.groups.length
+      ? undefined
+      : 'Select a few shapes and group them. Matching colors join into one shape.'}
+  >
+    <GroupList {editor} />
+  </PanelSection>
   {#snippet facts()}
     <span>{plural(vector.shapes, 'shape')}</span>
     {#if vector.shapes !== before}<span>{before.toLocaleString('en')} before</span>{/if}
   {/snippet}
   {#snippet action()}
-    <Button size="lg" icon="step-export" href={links.work(workspace.id, 'export')}>Export</Button>
+    <Button size="lg" icon="step-export" onclick={() => onstep('export')}>Export</Button>
   {/snippet}
 </Panel>
 

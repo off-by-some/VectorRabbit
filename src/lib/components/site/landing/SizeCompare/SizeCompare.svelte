@@ -1,20 +1,30 @@
 <script lang="ts">
   import Slider from '$lib/components/primitives/forms/Slider';
-  import Icon from '$lib/components/primitives/media/Icon';
+  import Band from '$lib/components/primitives/layout/Band';
   import Card from '$lib/components/primitives/surfaces/Card';
   import Tag from '$lib/components/primitives/surfaces/Tag';
-  import Header from '$lib/components/primitives/typography/Header';
-  import RabbitFace from '$lib/components/site/landing/RabbitFace';
-  import type { StoryRabbit } from '$lib/landing/story.svelte';
+  import ChapterWords from '$lib/components/site/landing/ChapterWords';
+  import RabbitPicture from '$lib/components/site/landing/RabbitPicture';
+  import CompareHandle from '$lib/components/site/workspace/CompareHandle';
+  import type { Drawing } from '$lib/editing/drawing';
+  import { SIZE } from '$lib/landing/pictures';
   import { clamp } from '$lib/utils/format';
 
   /** The rabbit as a PNG beside the rabbit as an SVG, at any size. Drag to look around. */
-  type Props = { id?: string; rabbit: StoryRabbit; title: string; text: string; sizes: string[] };
+  type Props = Drawing & {
+    id?: string;
+    title: string;
+    text: string;
+    /** The two halves. */
+    kinds: { pixels: string; shapes: string };
+    /** The two ends of the slider. */
+    sizes: { smallest: string; largest: string };
+  };
 
-  let { id, rabbit, title, text, sizes }: Props = $props();
+  let { id, shapes, paintOf, title, text, kinds, sizes }: Props = $props();
 
-  // The whole face, and the part of it left in view at the largest size.
-  const WHOLE = 1080;
+  // All of him with some air, and the part of that left in view at the largest size.
+  const WHOLE = SIZE.height * 1.27;
   const CLOSEST = 0.12;
 
   let width = $state(1440);
@@ -28,16 +38,19 @@
   const share = (at: number) => CLOSEST ** (at / 100);
   const span = $derived(WHOLE * share(zoom));
   const unit = $derived(span / Math.min(width, height));
-  const viewBox = $derived(
-    [355 + x - span / 2, 572 + y + 22 * unit - span / 2, span, span]
-      .map((value) => value.toFixed(1))
-      .join(' '),
-  );
+  /** Room for the labels above him, and for the slider below, in pixels. */
+  const LIFT = 10;
+  const view = $derived([
+    SIZE.width / 2 + x - span / 2,
+    SIZE.height / 2 + y + LIFT * unit - span / 2,
+    span,
+    span,
+  ] as const);
 
   function look(toX: number, toY: number) {
     const free = 0.3 + 0.7 * (1 - share(zoom));
-    x = clamp(toX, -300 * free, 300 * free);
-    y = clamp(toY, -410 * free, 410 * free);
+    x = clamp(toX, -600 * free, 600 * free);
+    y = clamp(toY, -820 * free, 820 * free);
   }
   function resize(to: number) {
     // On the way out, the rabbit drifts back to the middle.
@@ -64,100 +77,77 @@
   }
 </script>
 
-<section class="size-compare" {id}>
-  <div class="size-compare__words">
-    <Header role="chapter">{title}</Header>
-    <p>{text}</p>
-  </div>
-  <!-- The bar and the slider do the same from the keyboard. -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    class="stage"
-    style:--split="{split}%"
-    bind:clientWidth={width}
-    bind:clientHeight={height}
-    onpointerdown={(event) => {
-      const target = event.target as Element;
-      if (event.button || target.closest('.stage__size')) return;
-      held = { bar: !!target.closest('.stage__bar'), x: event.clientX, y: event.clientY };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }}
-    onpointermove={drag}
-    onpointerup={() => (held = null)}
-    onpointercancel={() => (held = null)}
-  >
-    <div class="stage__side stage__side--pixels">
-      <RabbitFace
-        look={rabbit.look}
-        pieces={rabbit.pieces}
-        drawing="pixels"
-        label="Your rabbit as a PNG, with blocky edges"
-        {viewBox}
-      />
-    </div>
-    <div class="stage__side stage__side--shapes">
-      <RabbitFace
-        look={rabbit.look}
-        pieces={rabbit.pieces}
-        label="The same rabbit as an SVG, with smooth edges"
-        {viewBox}
-      />
-    </div>
-    <div class="stage__line"></div>
-    <div class="stage__tag stage__tag--pixels"><Tag>PNG</Tag></div>
-    <div class="stage__tag stage__tag--shapes"><Tag tone="dark">SVG</Tag></div>
-    <button
-      type="button"
-      class="stage__bar"
-      aria-label="Move the line between PNG and SVG. Use the arrow keys."
-      {onkeydown}
+<Band {id} tone="stage" height="tall">
+  <ChapterWords {title} {text} align="center" />
+  {#snippet bleed()}
+    <!-- The bar and the slider do the same from the keyboard. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="stage"
+      style:--split="{split}%"
+      bind:clientWidth={width}
+      bind:clientHeight={height}
+      onpointerdown={(event) => {
+        const target = event.target as Element;
+        if (event.button || target.closest('.stage__size')) return;
+        held = { bar: !!target.closest('.stage__bar'), x: event.clientX, y: event.clientY };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onpointermove={drag}
+      onpointerup={() => (held = null)}
+      onpointercancel={() => (held = null)}
     >
-      <Icon name="compare" size={22} weight={2.6} />
-    </button>
-    <div class="stage__size">
-      <Card>
-        <div class="stage__slider">
-          <span>{sizes[0]}</span>
-          <Slider
-            label="How big, from a sticker to the side of a van"
-            value={zoom}
-            step={0.5}
-            oninput={resize}
-          />
-          <span>{sizes[1]}</span>
-        </div>
-      </Card>
+      <div class="stage__side stage__side--pixels">
+        <RabbitPicture
+          {shapes}
+          {paintOf}
+          {view}
+          drawn="pixels"
+          label="Your rabbit as a PNG, with blocky edges"
+        />
+      </div>
+      <div class="stage__side stage__side--shapes">
+        <RabbitPicture
+          {shapes}
+          {paintOf}
+          {view}
+          label="The same rabbit as an SVG, with smooth edges"
+        />
+      </div>
+      <div class="stage__tag stage__tag--pixels"><Tag>{kinds.pixels}</Tag></div>
+      <div class="stage__tag stage__tag--shapes"><Tag tone="dark">{kinds.shapes}</Tag></div>
+      <button
+        type="button"
+        class="stage__bar"
+        aria-label="Move the line between PNG and SVG. Use the arrow keys."
+        {onkeydown}
+      >
+        <CompareHandle />
+      </button>
+      <div class="stage__size">
+        <Card>
+          <div class="stage__slider">
+            <span>{sizes.smallest}</span>
+            <Slider
+              label="How big, from a sticker to the side of a van"
+              value={zoom}
+              step={0.5}
+              oninput={resize}
+            />
+            <span>{sizes.largest}</span>
+          </div>
+        </Card>
+      </div>
     </div>
-  </div>
-</section>
+  {/snippet}
+</Band>
 
 <style lang="scss">
-  @use 'lib/components/primitives/root' as root;
-
-  .size-compare {
-    background: var(--token-theme-color-surface-stage);
-  }
-
-  .size-compare__words {
-    @include root.band;
-
-    display: grid;
-    justify-items: center;
-    gap: var(--token-reference-spacing-5);
-    padding-block: var(--token-feature-landing-space) 2.5rem;
-    text-align: center;
-  }
-
-  p {
-    max-inline-size: 33em;
-    font-size: var(--token-theme-type-intro);
-    font-weight: var(--token-reference-typography-weight-medium);
-    text-wrap: pretty;
-  }
-
   .stage {
     position: relative;
-    block-size: var(--token-feature-compare-height);
+    // The words above keep their own space below.
+    flex: 1 0 var(--token-feature-compare-height);
+    margin-block-start: calc(2.5rem - var(--token-feature-landing-space));
     overflow: hidden;
     cursor: grab;
     touch-action: pan-y;
@@ -182,33 +172,16 @@
     clip-path: inset(0 0 0 var(--split));
   }
 
-  .stage__line,
   .stage__bar {
     position: absolute;
-    inset-inline-start: var(--split);
-    transform: translate(-50%, -50%);
-  }
-
-  .stage__line {
-    inset-block-start: 50%;
-    block-size: 100%;
-    inline-size: 0.25rem;
-    background: var(--token-theme-color-marks-halo);
-    box-shadow: 0 0 0 1px var(--token-theme-color-marks-handle);
-  }
-
-  .stage__bar {
-    inset-block-start: 46%;
+    inset-block: 0;
+    inset-inline-start: calc(var(--split) - 1.5rem);
     display: grid;
     place-items: center;
-    inline-size: 3.5rem;
-    block-size: 3.5rem;
-    border: 0.25rem solid var(--token-theme-color-marks-halo);
-    border-radius: var(--token-reference-radius-full);
-    background: var(--token-theme-color-marks-handle);
-    color: var(--token-theme-color-marks-halo);
+    inline-size: 3rem;
     cursor: ew-resize;
     touch-action: none;
+    outline: none;
   }
 
   .stage__tag {

@@ -1,85 +1,62 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Header from '$lib/components/primitives/typography/Header';
+  import Band from '$lib/components/primitives/layout/Band';
+  import ChapterWords from '$lib/components/site/landing/ChapterWords';
+  import type { TwoLines } from '$lib/components/site/landing/ChapterWords/ChapterWords.svelte';
 
-  type Props = { title: string[]; text: string; children?: Snippet };
+  /** The first screen: what this is, and the way in. */
+  type Props = {
+    title: TwoLines;
+    text: string;
+    /** The way in. */
+    children: Snippet;
+  };
 
   let { title, text, children }: Props = $props();
 </script>
 
-<section class="hero">
-  <div class="hero__words">
-    <Header level={1} role="hero">{title[0]}<br /><span>{title[1]}</span></Header>
-    <p>{text}</p>
+<Band tone="brand">
+  <div class="hero">
+    <div class="hero__words"><ChapterWords level={1} {title} {text} /></div>
+    <div class="hero__action">{@render children()}</div>
   </div>
-  <div class="hero__action">{@render children?.()}</div>
-</section>
+</Band>
 
 <style lang="scss">
-  @use 'lib/components/primitives/root' as root;
   @use 'environments';
 
+  // Close under the bar at the top, and close to the meadow below.
   .hero {
-    @include root.band;
-
     display: grid;
-    grid-template-columns: var(--token-feature-landing-hero);
+    grid-template-columns: var(--token-feature-landing-columns);
     justify-items: var(--token-feature-landing-align);
     gap: var(--token-feature-landing-gap);
-    padding-block: var(--token-reference-spacing-5) var(--token-reference-spacing-6);
-    background: var(--token-theme-color-surface-brand);
-    color: var(--token-theme-color-text-on-brand);
-    text-align: var(--token-feature-landing-align);
-  }
-
-  .hero__words {
-    display: grid;
-    justify-items: var(--token-feature-landing-align);
-    // The headline starts level with the card, and the last line ends level with it.
-    align-content: space-between;
-    gap: var(--token-reference-spacing-6);
-  }
-
-  span {
-    color: var(--token-theme-color-text-on-brand-strong);
-  }
-
-  p {
-    max-inline-size: 28em;
-    font-size: var(--token-theme-type-lead);
-    font-weight: var(--token-reference-typography-weight-medium);
-    text-wrap: pretty;
+    margin-block: calc(var(--token-reference-spacing-5) - var(--token-feature-landing-space))
+      calc(var(--token-reference-spacing-6) - var(--token-feature-landing-space));
   }
 
   .hero__action {
-    inline-size: min(100%, var(--token-feature-landing-chooser));
+    inline-size: min(100%, var(--token-feature-landing-words));
   }
 
   @include environments.when(spread) {
-    // Boxes end where the letters do, so the words start and end level with the card.
-    .hero__words :global(h1),
-    p {
-      text-box: trim-both cap alphabetic;
-    }
+    // The headline starts level with the card, and the last line ends level with it.
+    .hero__words {
+      display: grid;
 
-    // Large letters carry space on their left. Without it, they start where the text does.
-    .hero__words :global(h1) {
-      margin-inline-start: -0.035em;
-      line-height: 0.88;
-    }
-
-    // Two lines, which keeps the card the taller of the two.
-    p {
-      max-inline-size: 34em;
+      > :global(*) {
+        align-content: space-between;
+      }
     }
   }
 
   @include environments.when(low) {
     .hero {
-      padding-block: var(--token-reference-spacing-1) var(--token-reference-spacing-2);
+      margin-block: calc(var(--token-reference-spacing-1) - var(--token-feature-landing-space))
+        calc(var(--token-reference-spacing-2) - var(--token-feature-landing-space));
     }
 
-    .hero__words {
+    .hero__words > :global(*) {
       gap: var(--token-reference-spacing-3);
     }
   }

@@ -1,9 +1,11 @@
 import outlines from './gait.json';
 
-// The whole rabbit, running. gait.json holds its fur and five light patches, each as cubic
-// curves in four poses with matching points, in half units. Blending two poses gives any
-// moment between them.
+// The whole rabbit, running. gait.json holds each part of him as cubic curves in four poses with
+// matching points, in half units. Blending two poses gives any moment between them.
 const PARTS: number[][][] = outlines;
+/** What the parts are, back to front. His far ear is in the same outline as his fur. */
+const NAMES = ['fur', 'ear', 'eye', 'nose', 'chest', 'belly'] as const;
+export type Part = (typeof NAMES)[number];
 export const CROUCH = 0;
 export const AIR = 1;
 export const LAND = 2;
@@ -80,27 +82,36 @@ export const blinkAt = (time: number) => follow(BLINK, time);
 
 /** Where his ears begin. They bend from there, and most of all at the tips. */
 const EARS = { root: 190, tip: 23, reach: 69 };
-const EYE = 2;
 
-const count = PARTS.map((poses) => poses[0].length);
-function outline(points: Pose, from: number, to: number) {
-  let d = '';
-  let at = 0;
-  count.forEach((length, part) => {
-    if (part >= from && part < to) {
-      const curve = Array.from(points.subarray(at, at + length), (value) => value.toFixed(1));
-      d += `M${curve[0]} ${curve[1]}C${curve.slice(2).join(' ')}Z`;
-    }
-    at += length;
-  });
-  return d;
+/** Where each part's points are in a pose. */
+const place = {} as Record<Part, [start: number, end: number]>;
+let end = 0;
+NAMES.forEach((name, i) => (place[name] = [end, (end += PARTS[i][0].length)]));
+
+/** Path data for one part of him. */
+export function outlineOf(points: Pose, part: Part) {
+  const curve = Array.from(points.subarray(...place[part]), (value) => value.toFixed(1));
+  return `M${curve[0]} ${curve[1]}C${curve.slice(2).join(' ')}Z`;
 }
-/** Path data for the two colors he is drawn in. */
-export const furOf = (points: Pose) => outline(points, 0, 1);
-export const trimOf = (points: Pose) => outline(points, 1, PARTS.length);
+/** All but his fur, for where he is drawn in two colors. */
+export const trimOf = (points: Pose) =>
+  NAMES.slice(1)
+    .map((part) => outlineOf(points, part))
+    .join('');
 
-const eye = count.slice(0, EYE).reduce((sum, length) => sum + length, 0);
-const eyeHeights = STANDING.subarray(eye, eye + count[EYE]).filter((_, i) => i % 2);
+const [eye, afterEye] = place.eye;
+const middleOfEye = (points: Pose) =>
+  [0, 1].map((side) => {
+    const values = points.subarray(eye, afterEye).filter((_, i) => i % 2 === side);
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  });
+/** How far his head is from where it is when he stands. He holds it level, so it never turns. */
+export function headMoved(points: Pose) {
+  const [now, standing] = [middleOfEye(points), middleOfEye(STANDING)];
+  return { x: now[0] - standing[0], y: now[1] - standing[1] };
+}
+
+const eyeHeights = STANDING.subarray(eye, afterEye).filter((_, i) => i % 2);
 const lid = (Math.min(...eyeHeights) + Math.max(...eyeHeights)) / 2;
 const bend = STANDING.map((_, i) => {
   const height = i % 2 ? 0 : Math.max(0, EARS.root - STANDING[i + 1]);
@@ -110,6 +121,6 @@ const bend = STANDING.map((_, i) => {
 /** A pose with his ears swung forward by `sway`, and his eye shut by `blink`. */
 export function fidget(points: Pose, sway: number, blink: number): Pose {
   const next = points.map((value, i) => value + bend[i] * sway);
-  for (let i = eye + 1; i < eye + count[EYE]; i += 2) next[i] += (lid - next[i]) * 0.9 * blink;
+  for (let i = eye + 1; i < afterEye; i += 2) next[i] += (lid - next[i]) * 0.9 * blink;
   return next;
 }

@@ -21,11 +21,27 @@ export interface StageBehavior {
 }
 
 /**
+ * An editor with the `page` to itself answers keys and the wheel wherever they land. One in a
+ * `frame` on another page answers only its own.
+ */
+export type Place = 'page' | 'frame';
+
+/**
  * The picture, shared by every step. It is mounted once and outlives them, so moving from
  * Trace to Edit to Export never redraws, resizes or recenters it: a step only says how the
  * picture should behave, and lays its own tools over it with <StageLayer>.
  */
 export class Stage {
+  readonly place: Place;
+
+  constructor(place: Place = 'page') {
+    this.place = place;
+  }
+
+  /** Whether a key is meant for the editor. */
+  hears = ({ target }: KeyboardEvent) =>
+    this.place === 'page' || !!this.camera.element?.parentElement?.contains(target as Node);
+
   readonly camera = new Camera();
   /** Where the original ends and the trace begins, 0 to 1 across the picture. */
   split = $state(0.5);

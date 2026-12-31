@@ -37,7 +37,7 @@
 </script>
 
 {#if onmix}
-  <label class="swatch" style:--swatch={color}>
+  <label class="swatch" style:--swatch={color} style:--swatch-image={image}>
     <input
       type="color"
       aria-label={label}

@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { blinkAt, fidget, SETTLED, STANDING, swayAt } from './gait';
+import { AIR, blinkAt, fidget, headMoved, pose, SETTLED, STANDING, swayAt } from './gait';
 
 const moved = (sway: number, blink: number) =>
   [...fidget(STANDING, sway, blink)].flatMap((value, i) =>
     Math.abs(value - STANDING[i]) > 0.01 ? [i] : [],
   );
+
+it('keeps what he wears where his head is', () => {
+  expect(headMoved(STANDING)).toEqual({ x: 0, y: 0 });
+  const [there, up] = [headMoved(pose(AIR)), headMoved(pose(AIR, AIR, 0, -70))];
+  expect(there.x).toBeGreaterThan(0);
+  expect(up.y - there.y).toBeCloseTo(-70);
+});
 
 describe('the rabbit once he has stopped', () => {
   it('swings his ears past him, back, and to rest', () => {

@@ -1,99 +1,167 @@
-import { download } from '$lib/picture/export';
+import type { Drawing } from '$lib/editing/drawing';
 import {
-  canJoin,
-  canPart,
-  countShapes,
-  inside,
-  join,
-  nextUp,
-  part,
-  present,
-  writeRabbit,
-  type Unit,
-} from './folders';
-import { COATS, dress, EVERY_PIECE, mainColor, type Paint, type Piece } from './rabbit';
+  colorOf,
+  gradientOf,
+  group,
+  idFrom,
+  recolor,
+  rename,
+  writeSvg,
+  type Shape,
+} from '$lib/editing/edit.js';
+import { download } from '$lib/picture/export';
+import { plural } from '$lib/utils/format';
+import { Editor } from '$lib/workspace/editor.svelte';
+import type { Look, Painted } from './look';
+import {
+  DRESSED,
+  paintIn,
+  PALETTES,
+  PICKED,
+  RABBITS,
+  readRabbit,
+  type Palette,
+  type Rabbit,
+} from './pictures';
 
-/** The path data of a drawing in face.svg, which is already on the page. */
-function outline(key: string) {
-  const name = key.replace('-inner', '');
-  const drawing = document.getElementById(`face-${name}`)!;
-  const paths = drawing.matches('path') ? [drawing] : drawing.querySelectorAll('path');
-  return paths[key === name ? 0 : 1].getAttribute('d')!;
-}
+/** The parts of the page where shapes are picked. Each keeps its own selection. */
+type Bench = keyof typeof PICKED;
+const BENCHES = Object.keys(PICKED) as Bench[];
 
 /** One rabbit, changed on the way down the landing page and taken home at the end. */
 export class StoryRabbit {
-  coat = $state(0);
-  paint = $state.raw<Paint>({});
-  gone = $state.raw<Piece[]>([]);
-  /** The piece being recolored. */
-  selected = $state<Piece>('ear-left');
+  rabbit = $state.raw<Rabbit>(RABBITS[0]);
+  palette = $state.raw<Palette>(PALETTES[0]);
+  readonly #reading = $derived(readRabbit(this.rabbit));
+  /** Several editors of one drawing: a change made in any of them shows in all. */
+  editors = $state.raw(this.#open(RABBITS[0]));
 
-  #units = $state.raw<Unit[]>([
-    { name: 'Ears', kids: ['ear-left', 'ear-right'] },
-    'head',
-    'blaze',
-    'muzzle',
-    'mouth',
-  ]);
-  /** The pieces picked to be grouped. */
-  chosen = $state.raw<Piece[]>(['head', 'blaze', 'muzzle', 'mouth']);
-  /** The group shown open in the list. */
-  open = $state<string | undefined>('Ears');
+  /** The rabbit as it is now. */
+  readonly drawing = $derived.by<Drawing>(() => {
+    const { visible, paintOf } = this.editors.color;
+    return { shapes: visible.shapes, paintOf };
+  });
+  /** The same, for the one who runs about under the page. */
+  readonly look = $derived.by<Look>(() => {
+    const { shapes, paintOf } = this.drawing;
+    const { names } = this.#reading;
+    const paints = new Map<string, Painted>();
+    for (const shape of shapes)
+      for (const { d, box } of shape.parts ?? [shape])
+        paints.set(names.get(d)!, { paint: paintOf(shape), box });
+    return { paints, worn: this.rabbit.worn };
+  });
+  /** A picture of its own: the rabbit as it is now, with every shape apart again. */
+  readonly copy = $derived.by<Rabbit>(() => {
+    const { doc, visible } = this.editors.color;
+    const { names } = this.#reading;
+    const shapes = visible.shapes
+      .flatMap((shape) => shape.parts ?? [shape])
+      .map((shape) => ({ ...shape, group: null }));
+    const svg = writeSvg(doc, { shapes, groups: [], cut: false }).replace(
+      /^<path fill="[^"]+" d="([^"]+)"/gm,
+      (row, d: string) => `${row} data-name="${names.get(d)!}"`,
+    );
+    return { ...this.rabbit, svg };
+  });
 
-  readonly look = $derived(dress(COATS[this.coat], this.paint));
-  readonly pieces = $derived(EVERY_PIECE.filter((piece) => !this.gone.includes(piece)));
-  readonly units = $derived(present(this.#units, this.gone));
-  readonly canJoin = $derived(canJoin(this));
-  readonly canPart = $derived(canPart(this));
-  readonly color = $derived(mainColor(this.look, this.selected));
-  readonly count = $derived(
-    this.units
-      .filter((unit) => inside(unit).some((piece) => this.chosen.includes(piece)))
-      .reduce((sum, unit) => sum + countShapes(unit, this.look), 0),
-  );
-
-  /** A new coat starts over with a whole rabbit. */
-  wear(coat: number) {
-    this.coat = coat;
-    this.paint = {};
-    this.gone = [];
+  #open(rabbit: Rabbit): Record<Bench, Editor> {
+    const { names, groups } = readRabbit(rabbit);
+    const open = (bench: Bench) => {
+      const editor = new Editor(rabbit.svg, null, null, () => this.#share(bench));
+      let state = editor.state;
+      const mine = (shapes: Shape[]) =>
+        state.shapes.filter((shape) => shapes.some(({ d }) => d === shape.d));
+      for (const { name, shapes } of groups) {
+        const made = group(editor.doc, state, mine(shapes));
+        state = rename(made.state, made.id!, name);
+      }
+      editor.adopt(state);
+      const wanted: readonly string[] = PICKED[bench];
+      editor.select(state.shapes.filter(({ d }) => wanted.includes(names.get(d)!)));
+      // The color at the end of a gradient is the one that shows most.
+      if (editor.gradient) editor.pickStop(editor.gradient.stops.length - 1);
+      return editor;
+    };
+    return { group: open('group'), color: open('color'), depth: open('depth') };
   }
-  recolor(color: string) {
-    this.paint = { ...this.paint, [this.selected]: color };
-    this.gone = this.gone.filter((piece) => piece !== this.selected);
+
+  #share(from: Bench) {
+    const { state } = this.editors[from];
+    for (const bench of BENCHES) if (bench !== from) this.editors[bench].adopt(state);
   }
-  readonly removed = $derived(this.gone.includes(this.selected));
-  toggleRemoved = () => {
-    const { selected } = this;
-    this.gone = this.removed
-      ? this.gone.filter((piece) => piece !== selected)
-      : [...this.gone, selected];
+
+  /** Starts over with another picture. */
+  start = (rabbit: Rabbit) => {
+    this.rabbit = rabbit;
+    this.palette = PALETTES[0];
+    this.editors = this.#open(rabbit);
   };
 
-  /** Picks a piece, with the group it is in, or lets go of it. */
-  choose(piece: Piece) {
-    const unit = this.units.find((one) => inside(one).includes(piece));
-    const mine = unit ? inside(unit) : [];
-    const rest = this.chosen.filter((one) => !mine.includes(one));
-    this.chosen = this.chosen.includes(piece) ? rest : [...rest, ...mine];
-  }
+  /** Dresses the rabbit. Shapes that a group made into one wear one color. */
+  wear = (palette: Palette) => {
+    this.palette = palette;
+    const { doc } = this.editors.color;
+    let { state } = this.editors.color;
+    const toWear = (shape: Shape) => {
+      const [lead] = shape.parts ?? [shape];
+      const worn = DRESSED.has(this.#reading.names.get(lead.d)!);
+      return worn ? paintIn(this.#reading, palette, lead) : shape.paint;
+    };
+    for (const paint of new Set(state.shapes.map(toWear))) {
+      const list = state.shapes.filter((shape) => shape.paint !== paint && toWear(shape) === paint);
+      if (list.length) state = recolor(doc, state, list, paint).state;
+    }
+    for (const bench of BENCHES) this.editors[bench].adopt(state);
+  };
+
+  /** Groups what is picked. A whole face is called one. */
   join = () => {
-    const { units, made } = join({ units: this.#units, chosen: this.chosen });
-    if (!made) return;
-    this.#units = units;
-    this.chosen = nextUp(this.units);
-    this.open = made;
+    const editor = this.editors.group;
+    const { names } = this.#reading;
+    const all = editor.list.flatMap((shape) => shape.parts ?? [shape]);
+    const face = all.every(({ d }) => PICKED.group.includes(names.get(d)!));
+    const known = new Set(editor.state.groups.map(({ id }) => id));
+    editor.group();
+    const made = editor.state.groups.find(({ id }) => !known.has(id));
+    if (face && made) editor.rename(made, 'Face');
   };
-  part = () => {
-    const { units, chosen } = part({ units: this.#units, chosen: this.chosen });
-    this.#units = units;
-    this.chosen = chosen;
-    this.open = units.flatMap((unit) => (typeof unit === 'string' ? [] : [unit.name]))[0];
+
+  nameOf = (shape: Shape) => {
+    const { names } = this.#reading;
+    const [lead, ...rest] = shape.parts ?? [shape];
+    const name = names.get(lead.d) ?? 'Shape';
+    return rest.length ? `${name} and ${rest.length} more` : name;
   };
+  /** The id of the group that is picked, if exactly one is. */
+  readonly tag = $derived.by(() => {
+    const editor = this.editors.group;
+    const { state, picked } = editor;
+    const made = state.groups.find(({ id }) => {
+      const all = editor.membersOf(id);
+      return all.length === picked.size && all.every((shape) => picked.has(shape));
+    });
+    return made && idFrom(made.name);
+  });
+
+  /** What the tools for a selection will change. */
+  titleOf = ({ list }: Editor) =>
+    list.length === 1 ? this.nameOf(list[0]) : plural(list.length, 'shape');
 
   save = () => {
-    const svg = writeRabbit(this.units, this.look, outline);
-    download(new Blob([svg], { type: 'image/svg+xml' }), 'my-rabbit.svg');
+    download(new Blob([this.editors.color.svg], { type: 'image/svg+xml' }), 'my-rabbit.svg');
+  };
+}
+
+/** A rabbit nobody has changed, in any palette. */
+export function drawingOf(rabbit: Rabbit, palette: Palette = PALETTES[0]): Drawing {
+  const reading = readRabbit(rabbit);
+  const { doc } = reading;
+  return {
+    shapes: doc.first.shapes,
+    paintOf: (shape) => {
+      const paint = paintIn(reading, palette, shape);
+      return gradientOf(doc, { paint }) ?? colorOf(doc, { paint });
+    },
   };
 }
