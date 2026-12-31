@@ -64,6 +64,42 @@ describe.each(RABBITS)('$label', (rabbit) => {
     expect(story.look.paints.has('Mouth')).toBe(false);
   });
 
+  test('selects a group as one, and goes into it on the second click', () => {
+    const { editors, titleOf, join } = open();
+    join();
+    const { color } = editors;
+    // Shapes of one color are one shape in there.
+    const cheeks = color.state.shapes.find((shape) =>
+      (shape.parts ?? [shape]).some(({ d }) => names.get(d) === 'Cheeks'),
+    );
+    color.selectNone();
+    color.pickShape(cheeks, 'replace', false);
+    expect(titleOf(color)).toBe('Face');
+    color.pickShape(cheeks, 'replace', true);
+    expect(color.list).toEqual([cheeks]);
+  });
+
+  test('takes back each change, wherever it was made', () => {
+    const story = open();
+    const { color, group } = story.editors;
+    const steps = [color.state];
+    const did = () => steps.push(color.state);
+    expect(story.canUndo).toBe(false);
+    color.useColor('#1f7a6b');
+    did();
+    story.join();
+    did();
+    story.wear(PALETTES[2]);
+
+    for (const { shapes } of steps.reverse()) {
+      story.undo();
+      expect(color.state.shapes).toBe(shapes);
+      expect(group.state).toBe(color.state);
+    }
+    expect(story.palette).toBe(PALETTES[0]);
+    expect(story.canUndo).toBe(false);
+  });
+
   test('has a copy with the same colors, and all its shapes apart', () => {
     const story = open();
     story.wear(PALETTES[4]);

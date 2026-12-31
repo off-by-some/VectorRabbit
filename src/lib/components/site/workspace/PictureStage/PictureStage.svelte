@@ -7,7 +7,7 @@
   import { clamp } from '$lib/utils/format';
   import { token } from '$lib/utils/tokens';
   import type { Point } from '$lib/workspace/camera.svelte';
-  import type { Pick } from '$lib/workspace/editor.svelte';
+  import { CLICK, clickCounter, howOf } from '$lib/workspace/pointing';
   import type { Stage } from '$lib/workspace/stage.svelte';
 
   type Pen = CanvasRenderingContext2D;
@@ -19,9 +19,6 @@
 
   const { camera } = $derived(stage);
   const { vector, comparing, selecting, sampling, overlay } = $derived(stage.behavior);
-
-  const CLICK = 6; // Moving less than this is still a click.
-  const TWICE = 320; // Two clicks closer in time than this are a double click.
 
   let element: HTMLElement;
   let frame: HTMLElement;
@@ -172,7 +169,7 @@
   let gesture: '' | 'pan' | 'select' | 'pinch' | 'sample' = '';
   let from: Point = { x: 0, y: 0 };
   let travelled = 0;
-  let last = { time: 0, x: 0, y: 0 };
+  const isAgain = clickCounter();
 
   const placeOf = (event: { clientX: number; clientY: number }) => camera.placeOf(event);
   /** From the stage to the traced picture's own units. */
@@ -183,12 +180,6 @@
       y: (y * (vector?.height ?? 1)) / picture.height,
     };
   };
-  const howOf = (event: PointerEvent): Pick =>
-    event.altKey
-      ? 'remove'
-      : event.shiftKey || event.metaKey || event.ctrlKey || event.pointerType === 'touch'
-        ? 'toggle'
-        : 'replace';
 
   function aimAt(at: Point, touch: boolean) {
     const source = selecting && vector ? vector.bitmap : picture.canvas;
@@ -279,13 +270,10 @@
     if (marquee) {
       const [a, b] = marquee.map(inVector);
       marquee = null;
-      const how = event.shiftKey || event.metaKey || event.ctrlKey ? 'toggle' : 'replace';
-      if (ended) stage.behavior.onbox?.(a, b, event.altKey ? 'remove' : how);
+      if (ended) stage.behavior.onbox?.(a, b, howOf(event));
     } else if (ended && gesture !== 'pinch' && travelled < CLICK + 2) {
-      const again =
-        event.timeStamp - last.time < TWICE && Math.hypot(point.x - last.x, point.y - last.y) < 28;
-      last = { time: again ? 0 : event.timeStamp, ...point };
-      if (selecting) stage.behavior.onpick?.(inVector(point), howOf(event), again);
+      const again = isAgain(event, point);
+      if (selecting) stage.behavior.onpick?.(inVector(point), howOf(event, again), again);
       else if (again) {
         camera.glideTo(camera.fits ? Math.max(1, camera.fitScale * 3) : camera.fitScale, point);
       }

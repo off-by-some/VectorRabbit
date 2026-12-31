@@ -111,16 +111,11 @@
   @use 'environments';
 
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    // As wide as each other: across where both fit, and otherwise one above the other.
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr));
     gap: var(--token-reference-spacing-3);
     inline-size: min(100%, 34rem);
-
-    // Two across, or both the full width: never one of each.
-    > :global(*) {
-      flex: 1 1 13.5rem;
-    }
   }
 
   .road {
@@ -185,8 +180,8 @@
     }
 
     .actions {
-      justify-content: start;
-      inline-size: var(--token-feature-landing-words);
+      // Clear of the van.
+      inline-size: calc(var(--token-feature-landing-words) + var(--token-feature-landing-gap) / 2);
     }
   }
 </style>

@@ -29,7 +29,7 @@
     ...rest
   }: Props = $props();
 
-  const ICON_SIZE = { md: 18, lg: 20, xl: 28 };
+  const ICON_SIZE = { md: 18, lg: 20, xl: 32 };
 </script>
 
 {#snippet symbol(name: IconName)}
@@ -73,6 +73,7 @@
 
   .button--xl {
     min-block-size: var(--token-component-control-size-xl);
+    padding-inline: var(--token-reference-spacing-6);
     font-size: var(--token-theme-type-lead);
   }
 

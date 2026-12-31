@@ -46,7 +46,9 @@
   },
   "depth": {
     "title": "Give it some depth",
-    "text": "VectorRabbit turns smooth shading into gradients you can edit. Try adjusting the colors, moving the handles on your rabbit, or adding a gradient to another shape."
+    "text": "VectorRabbit turns smooth shading into gradients you can edit. Try adjusting the colors, moving the handles on your rabbit, or adding a gradient to another shape.",
+    "mixed": "These shapes have different fills. Pick a color to give them all the same one, or select a single shape.",
+    "none": "Select a shape on your rabbit to change its fill."
   },
   "browser": {
     "title": "It all runs in your browser",

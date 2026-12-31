@@ -170,7 +170,7 @@ $feature: (
   ),
   // How tall the rabbit is beside the words.
   rabbit: (
-    whole: clamp(21.5rem, 60vw, 34rem),
+    whole: clamp(23.5rem, calc(60vw + 2rem), 36rem),
   ),
   // At least. It takes what a tall band has left.
   compare: (

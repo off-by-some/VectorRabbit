@@ -28,7 +28,6 @@
   import { drawingOf, StoryRabbit } from '$lib/landing/story.svelte';
   import { library } from '$lib/projects/library.svelte';
   import { links } from '$lib/router.svelte';
-  import { plural } from '$lib/utils/format';
   import type { Editor } from '$lib/workspace/editor.svelte';
   import { session } from '$lib/workspace/session.svelte';
 
@@ -40,8 +39,11 @@
   const story = new StoryRabbit();
   const editors = $derived(story.editors);
 
-  const paintIn = (editor: Editor) =>
-    PAINTS.findIndex(({ hex }) => hex.toLowerCase() === editor.color.toLowerCase());
+  const undo = $derived(story.canUndo ? story.undo : undefined);
+
+  /** Which of the paints it all has, if it is one. */
+  const paintIn = ({ even, color }: Editor) =>
+    even ? PAINTS.findIndex(({ hex }) => hex.toLowerCase() === color.toLowerCase()) : -1;
 </script>
 
 <SiteHeader>
@@ -85,9 +87,9 @@
 
   <Chapter tone="inverse" height="tall" pictureSide="left" {...groups}>
     {#snippet picture()}
-      <RabbitStage editor={editors.group} nameOf={story.nameOf} tap="add" />
+      <RabbitStage editor={editors.group} nameOf={story.nameOf} onundo={undo} />
     {/snippet}
-    <ToolCard title={plural(editors.group.picked.size, 'shape')}>
+    <ToolCard title={story.titleOf(editors.group)}>
       {#snippet actions()}
         <Button icon="group" aria-disabled={!editors.group.canGroup} onclick={story.join}>
           Group
@@ -110,7 +112,7 @@
 
   <Chapter tone="highlight" height="tall" title={colors.title} text={colors.text}>
     {#snippet picture()}
-      <RabbitStage editor={editors.color} nameOf={story.nameOf} tap="replace" />
+      <RabbitStage editor={editors.color} nameOf={story.nameOf} onundo={undo} />
     {/snippet}
     <Tiles label={colors.palettes} items={PALETTES} chosen={story.palette} onpick={story.wear}>
       {#snippet children(palette)}
@@ -131,23 +133,28 @@
         layout="row"
         colors={PAINTS}
         chosen={paintIn(editors.color)}
+        disabled={!editors.color.picked.size}
         onpick={(i) => editors.color.useColor(PAINTS[i].hex)}
       />
     </ToolCard>
   </Chapter>
 
-  <Chapter tone="inverse" height="tall" pictureSide="left" {...depth}>
+  <Chapter tone="inverse" height="tall" pictureSide="left" title={depth.title} text={depth.text}>
     {#snippet picture()}
-      <RabbitStage editor={editors.depth} nameOf={story.nameOf} tap="replace">
+      <RabbitStage editor={editors.depth} nameOf={story.nameOf} onundo={undo}>
         {#snippet children(camera)}<GradientHandles editor={editors.depth} {camera} />{/snippet}
       </RabbitStage>
     {/snippet}
     <ToolCard title={story.titleOf(editors.depth)}>
-      {#if editors.depth.even}<FillTools editor={editors.depth} stacked />{/if}
+      <div class="fill">
+        {#if editors.depth.even}<FillTools editor={editors.depth} stacked />
+        {:else}<p>{editors.depth.picked.size ? depth.mixed : depth.none}</p>{/if}
+      </div>
       <SwatchGrid
         layout="row"
         colors={PAINTS}
         chosen={paintIn(editors.depth)}
+        disabled={!editors.depth.picked.size}
         onpick={(i) => editors.depth.useColor(PAINTS[i].hex)}
         mixer={{
           onmix: (hex) => editors.depth.tryColor(hex),
@@ -171,7 +178,9 @@
   <VanRide title={ending.title} text={ending.text}>
     {#snippet picture()}<RabbitPicture {...story.drawing} />{/snippet}
     <Button size="xl" icon="picture" trailing onclick={session.choose}>{chooser.choose}</Button>
-    <Button size="xl" variant="raised" onclick={story.save}>{ending.save}</Button>
+    <Button size="xl" variant="raised" icon="download" trailing onclick={story.save}>
+      {ending.save}
+    </Button>
   </VanRide>
   <Burrow look={story.look} {...burrow} />
 </main>
@@ -193,6 +202,19 @@
     min-block-size: 13rem;
     padding: var(--token-reference-spacing-1) var(--token-reference-spacing-2) 0;
     border-block-start: 1px solid var(--token-theme-color-border-default);
+  }
+
+  // As tall whatever is selected.
+  .fill {
+    display: grid;
+    align-items: center;
+    min-block-size: 5.75rem;
+  }
+
+  .fill p {
+    padding-inline: var(--token-reference-spacing-2);
+    color: var(--token-theme-color-text-secondary);
+    font-size: var(--token-theme-type-detail);
   }
 
   .groups p {

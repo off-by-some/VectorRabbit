@@ -7,6 +7,7 @@ import {
   recolor,
   rename,
   writeSvg,
+  type EditState,
   type Shape,
 } from '$lib/editing/edit.js';
 import { download } from '$lib/picture/export';
@@ -83,26 +84,50 @@ export class StoryRabbit {
       if (editor.gradient) editor.pickStop(editor.gradient.stops.length - 1);
       return editor;
     };
-    return { group: open('group'), color: open('color'), depth: open('depth') };
+    const editors = { group: open('group'), color: open('color'), depth: open('depth') };
+    // One drawing from the start, and not three that look the same.
+    for (const bench of BENCHES) editors[bench].adopt(editors.group.state);
+    return editors;
   }
 
   #share(from: Bench) {
     const { state } = this.editors[from];
-    for (const bench of BENCHES) if (bench !== from) this.editors[bench].adopt(state);
+    const other = BENCHES.find((bench) => bench !== from)!;
+    this.#remember(this.editors[other].state, state);
+    this.#showAll(state);
   }
+  #showAll(state: EditState) {
+    for (const bench of BENCHES) this.editors[bench].adopt(state);
+  }
+
+  /** What was there before each change, so that nothing done on the way down is final. */
+  #past = $state.raw<{ state: EditState; palette: Palette }[]>([]);
+  readonly canUndo = $derived(this.#past.length > 0);
+  /** Names, and what is hidden, are changed back where they were changed. */
+  #remember(before: EditState, now: EditState) {
+    if (before.shapes === now.shapes) return;
+    this.#past = [...this.#past, { state: before, palette: this.palette }];
+  }
+  undo = () => {
+    const last = this.#past.at(-1);
+    if (!last) return;
+    this.#past = this.#past.slice(0, -1);
+    this.palette = last.palette;
+    this.#showAll(last.state);
+  };
 
   /** Starts over with another picture. */
   start = (rabbit: Rabbit) => {
     this.rabbit = rabbit;
     this.palette = PALETTES[0];
+    this.#past = [];
     this.editors = this.#open(rabbit);
   };
 
   /** Dresses the rabbit. Shapes that a group made into one wear one color. */
   wear = (palette: Palette) => {
-    this.palette = palette;
-    const { doc } = this.editors.color;
-    let { state } = this.editors.color;
+    const { doc, state: before } = this.editors.color;
+    let state = before;
     const toWear = (shape: Shape) => {
       const [lead] = shape.parts ?? [shape];
       const worn = DRESSED.has(this.#reading.names.get(lead.d)!);
@@ -112,7 +137,9 @@ export class StoryRabbit {
       const list = state.shapes.filter((shape) => shape.paint !== paint && toWear(shape) === paint);
       if (list.length) state = recolor(doc, state, list, paint).state;
     }
-    for (const bench of BENCHES) this.editors[bench].adopt(state);
+    this.#remember(before, state);
+    this.palette = palette;
+    this.#showAll(state);
   };
 
   /** Groups what is picked. A whole face is called one. */
@@ -135,18 +162,16 @@ export class StoryRabbit {
   };
   /** The id of the group that is picked, if exactly one is. */
   readonly tag = $derived.by(() => {
-    const editor = this.editors.group;
-    const { state, picked } = editor;
-    const made = state.groups.find(({ id }) => {
-      const all = editor.membersOf(id);
-      return all.length === picked.size && all.every((shape) => picked.has(shape));
-    });
-    return made && idFrom(made.name);
+    const { whole } = this.editors.group;
+    return whole && idFrom(whole.name);
   });
 
   /** What the tools for a selection will change. */
-  titleOf = ({ list }: Editor) =>
-    list.length === 1 ? this.nameOf(list[0]) : plural(list.length, 'shape');
+  titleOf = ({ list, whole }: Editor) => {
+    if (!list.length) return 'Nothing selected';
+    if (list.length === 1) return this.nameOf(list[0]);
+    return whole?.name ?? plural(list.length, 'shape');
+  };
 
   save = () => {
     download(new Blob([this.editors.color.svg], { type: 'image/svg+xml' }), 'my-rabbit.svg');

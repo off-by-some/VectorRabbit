@@ -11,7 +11,7 @@
       docs: {
         description: {
           component:
-            'A rabbit whose shapes can be picked. Tap one, or press Tab to go through them.',
+            'A rabbit whose shapes are selected as they are in the editor. Press Tab to go through them.',
         },
       },
     },
@@ -21,14 +21,14 @@
   const { editors, nameOf } = story;
 </script>
 
-<Story name="One at a time" asChild>
+<Story name="Default" asChild>
   <div style="block-size: 28rem">
-    <RabbitStage editor={editors.color} {nameOf} tap="replace" />
+    <RabbitStage editor={editors.color} {nameOf} />
   </div>
 </Story>
 
-<Story name="Several" asChild>
+<Story name="Something to undo" asChild>
   <div style="block-size: 28rem">
-    <RabbitStage editor={editors.group} {nameOf} tap="add" />
+    <RabbitStage editor={editors.group} {nameOf} onundo={story.undo} />
   </div>
 </Story>

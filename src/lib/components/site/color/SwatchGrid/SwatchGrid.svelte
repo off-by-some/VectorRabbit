@@ -73,6 +73,7 @@
       label="Any other color"
       color={colors[chosen]?.hex ?? '#ee5c50'}
       image="conic-gradient(#ee5c50, #e9af48, #55afa0, #4c9cc9, #7a7be0, #ec7f98, #ee5c50)"
+      {disabled}
       onmix={mixer.onmix}
       onmixed={mixer.onmixed}
     />

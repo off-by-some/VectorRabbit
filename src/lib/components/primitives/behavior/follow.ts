@@ -1,7 +1,13 @@
 /** Follows a pointer from where it was pressed until it is let go, wherever it goes meanwhile. */
 export function follow(
   down: PointerEvent,
-  { onmove, onend }: { onmove: (event: PointerEvent) => void; onend: (dropped: boolean) => void },
+  {
+    onmove,
+    onend,
+  }: {
+    onmove: (event: PointerEvent) => void;
+    onend: (dropped: boolean, event: PointerEvent) => void;
+  },
 ) {
   const element = down.currentTarget as HTMLElement;
   const stop = new AbortController();
@@ -10,7 +16,7 @@ export function follow(
   const end = (event: PointerEvent) => {
     if (!mine(event)) return;
     stop.abort();
-    onend(event.type === 'pointerup');
+    onend(event.type === 'pointerup', event);
   };
   element.setPointerCapture(down.pointerId);
   element.addEventListener('pointermove', (event) => mine(event) && onmove(event), { signal });

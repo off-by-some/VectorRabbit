@@ -106,6 +106,14 @@ export class Editor {
   readonly canRedo = $derived(this.#future.length > 0);
   readonly canGroup = $derived(canGroup(this.state, this.list));
   readonly canUngroup = $derived(this.list.some((shape) => shape.group !== null));
+  /** The group that is selected, if all of one is and nothing else. */
+  readonly whole = $derived.by(() => {
+    const { groups } = this.state;
+    return groups.find(({ id }) => {
+      const all = this.membersOf(id);
+      return all.length === this.picked.size && all.every((shape) => this.picked.has(shape));
+    });
+  });
   /** The selection's paints, the largest first. */
   readonly paints = $derived.by(() => {
     const area = new Map<string, number>();
@@ -224,7 +232,10 @@ export class Editor {
 
   /** A click. `again` is the second click of a double, which goes one group further in. */
   pick(x: number, y: number, how: Pick, again: boolean) {
-    const shape = this.shapeAt(x, y);
+    this.pickShape(this.shapeAt(x, y), how, again);
+  }
+  /** The same, for a shape that is known already. Nothing at all is what is beside the shapes. */
+  pickShape(shape: Shape | undefined, how: Pick, again: boolean) {
     const seed = shape && this.tool === 'color' ? [{ shape, reach: this.reach }] : [];
 
     let entered: number | null = null;
