@@ -101,7 +101,10 @@
     "none": "Nothing here yet. Choose a picture and it’s saved as you work."
   },
   "footer": {
-    "text": "Crafted with ❤️ by Cassidy Bridges, free and open source under the",
-    "license": "MIT license"
+    "crafted": "Crafted with",
+    "by": "by",
+    "author": { "name": "Cassidy Bridges", "href": "https://github.com/off-by-some" },
+    "free": "Free and open source under the",
+    "license": "MIT License"
   }
 }

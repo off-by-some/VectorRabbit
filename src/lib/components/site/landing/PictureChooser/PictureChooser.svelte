@@ -13,7 +13,7 @@
 </script>
 
 <div class="picture-chooser">
-  <Button size="xl" icon="picture" trailing onclick={onchoose}>{copy.choose}</Button>
+  <Button size="xl" icon="picture" onclick={onchoose}>{copy.choose}</Button>
   <p class="picture-chooser__drop">{copy.drop}</p>
   <p class="picture-chooser__rule">{copy.samples}</p>
   <div class="picture-chooser__samples">

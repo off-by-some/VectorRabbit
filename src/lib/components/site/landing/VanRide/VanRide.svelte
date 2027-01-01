@@ -113,7 +113,7 @@
   .actions {
     display: grid;
     // As wide as each other: across where both fit, and otherwise one above the other.
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.75rem), 1fr));
     gap: var(--token-reference-spacing-3);
     inline-size: min(100%, 34rem);
   }

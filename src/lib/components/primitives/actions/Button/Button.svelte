@@ -8,8 +8,6 @@
     variant?: 'primary' | 'soft' | 'raised' | 'quiet';
     size?: 'md' | 'lg' | 'xl';
     icon?: IconName;
-    /** Puts the icon after the words. */
-    trailing?: boolean;
     /** To keep a button reachable while it can't be used, pass `aria-disabled` instead. */
     disabled?: boolean;
     onclick?: (event: MouseEvent) => void;
@@ -22,18 +20,17 @@
     variant = 'primary',
     size = 'md',
     icon,
-    trailing = false,
     disabled = false,
     onclick,
     children,
     ...rest
   }: Props = $props();
 
-  const ICON_SIZE = { md: 18, lg: 20, xl: 32 };
+  const ICON_SIZE = { md: 18, lg: 20, xl: 24 };
 </script>
 
 {#snippet symbol(name: IconName)}
-  <span class={['button__icon', trailing && 'button__icon--trailing']}>
+  <span class="button__icon">
     <Icon {name} size={ICON_SIZE[size]} weight={2.8} />
   </span>
 {/snippet}
@@ -47,9 +44,7 @@
   {onclick}
   {...rest}
 >
-  {#if icon && !trailing}{@render symbol(
-      icon,
-    )}{/if}{@render children?.()}{#if icon && trailing}{@render symbol(icon)}{/if}
+  {#if icon}{@render symbol(icon)}{/if}{@render children?.()}
 </svelte:element>
 
 <style lang="scss">
@@ -73,13 +68,14 @@
 
   .button--xl {
     min-block-size: var(--token-component-control-size-xl);
-    padding-inline: var(--token-reference-spacing-6);
+    padding-inline: var(--token-reference-spacing-5);
     font-size: var(--token-theme-type-lead);
-  }
 
-  // Close enough to the last word to read as part of it.
-  .button__icon--trailing {
-    margin-inline: calc(-1 * var(--token-reference-spacing-1));
+    // An icon has room around it inside its box. Without this, that room counts as part of what is
+    // centered, and the words sit too far to the right.
+    .button__icon {
+      margin-inline: -0.21875rem;
+    }
   }
 
   .button--primary {

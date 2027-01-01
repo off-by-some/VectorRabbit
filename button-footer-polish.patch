@@ -1,0 +1,292 @@
+diff --git a/src/lib/Landing.svelte b/src/lib/Landing.svelte
+index 3900183..520458b 100644
+--- a/src/lib/Landing.svelte
++++ b/src/lib/Landing.svelte
+@@ -177,8 +177,8 @@
+ 
+   <VanRide title={ending.title} text={ending.text}>
+     {#snippet picture()}<RabbitPicture {...story.drawing} />{/snippet}
+-    <Button size="xl" icon="picture" trailing onclick={session.choose}>{chooser.choose}</Button>
+-    <Button size="xl" variant="raised" icon="download" trailing onclick={story.save}>
++    <Button size="xl" icon="picture" onclick={session.choose}>{chooser.choose}</Button>
++    <Button size="xl" variant="raised" icon="download" onclick={story.save}>
+       {ending.save}
+     </Button>
+   </VanRide>
+diff --git a/src/lib/components/primitives/actions/Button/Button.svelte b/src/lib/components/primitives/actions/Button/Button.svelte
+index 9c44e6f..95e924e 100644
+--- a/src/lib/components/primitives/actions/Button/Button.svelte
++++ b/src/lib/components/primitives/actions/Button/Button.svelte
+@@ -8,8 +8,6 @@
+     variant?: 'primary' | 'soft' | 'raised' | 'quiet';
+     size?: 'md' | 'lg' | 'xl';
+     icon?: IconName;
+-    /** Puts the icon after the words. */
+-    trailing?: boolean;
+     /** To keep a button reachable while it can't be used, pass `aria-disabled` instead. */
+     disabled?: boolean;
+     onclick?: (event: MouseEvent) => void;
+@@ -22,18 +20,17 @@
+     variant = 'primary',
+     size = 'md',
+     icon,
+-    trailing = false,
+     disabled = false,
+     onclick,
+     children,
+     ...rest
+   }: Props = $props();
+ 
+-  const ICON_SIZE = { md: 18, lg: 20, xl: 32 };
++  const ICON_SIZE = { md: 18, lg: 20, xl: 24 };
+ </script>
+ 
+ {#snippet symbol(name: IconName)}
+-  <span class={['button__icon', trailing && 'button__icon--trailing']}>
++  <span class="button__icon">
+     <Icon {name} size={ICON_SIZE[size]} weight={2.8} />
+   </span>
+ {/snippet}
+@@ -47,9 +44,7 @@
+   {onclick}
+   {...rest}
+ >
+-  {#if icon && !trailing}{@render symbol(
+-      icon,
+-    )}{/if}{@render children?.()}{#if icon && trailing}{@render symbol(icon)}{/if}
++  {#if icon}{@render symbol(icon)}{/if}{@render children?.()}
+ </svelte:element>
+ 
+ <style lang="scss">
+@@ -73,13 +68,14 @@
+ 
+   .button--xl {
+     min-block-size: var(--token-component-control-size-xl);
+-    padding-inline: var(--token-reference-spacing-6);
++    padding-inline: var(--token-reference-spacing-5);
+     font-size: var(--token-theme-type-lead);
+-  }
+ 
+-  // Close enough to the last word to read as part of it.
+-  .button__icon--trailing {
+-    margin-inline: calc(-1 * var(--token-reference-spacing-1));
++    // An icon has room around it inside its box. Without this, that room counts as part of what is
++    // centered, and the words sit too far to the right.
++    .button__icon {
++      margin-inline: -0.21875rem;
++    }
+   }
+ 
+   .button--primary {
+diff --git a/src/lib/components/primitives/media/Icon/icons.ts b/src/lib/components/primitives/media/Icon/icons.ts
+index def144a..d05e548 100644
+--- a/src/lib/components/primitives/media/Icon/icons.ts
++++ b/src/lib/components/primitives/media/Icon/icons.ts
+@@ -14,7 +14,7 @@ export const ICONS = {
+     'M4 20L14 10M14.5 3v3M14.5 14v3M8 9.5h3M18 9.5h3M10 5l1.5 1.5M19 5l-1.5 1.5M19 14l-1.5-1.5',
+   'cursor-shape': 'M6 3.5l12.5 8.2-5.6 1.2-2.9 5.1z',
+   down: 'M7 10l5 5 5-5',
+-  download: 'M12 4v11M6.5 10.5L12 16l5.5-5.5M4 20.5h16',
++  download: 'M12 4.6V14M7 9.8l5 5 5-5M5 19.3h14',
+   eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0Z',
+   'eye-off':
+     'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0-5.6 0ZM4 4l16 16',
+@@ -30,8 +30,10 @@ export const ICONS = {
+   more: 'M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+   // A picture with a rabbit's ears. The ears stand above the middle, so the frame lines up with words.
+   picture:
+-    'M7.14 6.74C5.97 4.85 5.43 3.13 5.61 1.25C5.7 0.16 6.51 -0.29 7.41 0.35C9.48 1.7 10.83 4.04 11.1 6.74ZM12.9 6.74C13.17 4.04 14.52 1.7 16.59 0.35C17.49 -0.29 18.3 0.16 18.39 1.25C18.57 3.13 18.03 4.85 16.86 6.74ZM6.6 4.94H17.4A3.6 3.6 0 0 1 21 8.54V17.54A3.6 3.6 0 0 1 17.4 21.13H6.6A3.6 3.6 0 0 1 3 17.54V8.54A3.6 3.6 0 0 1 6.6 4.94ZM5.34 16.09V16.99A1.8 1.8 0 0 0 7.14 18.79H16.86A1.8 1.8 0 0 0 18.66 16.99V16.19L16.41 13.94C15.69 13.21 14.79 13.21 14.07 13.94L13.17 14.84L11.01 12.68C10.29 11.96 9.39 11.96 8.67 12.68ZM13.89 9.62a1.71 1.71 0 1 0 3.42 0a1.71 1.71 0 1 0 -3.42 0Z',
++    'M7.38 6.72C6.27 4.92 5.76 3.29 5.93 1.5C6.02 0.46 6.78 0.04 7.64 0.64C9.61 1.93 10.89 4.15 11.14 6.72ZM12.86 6.72C13.11 4.15 14.39 1.93 16.36 0.64C17.22 0.04 17.98 0.46 18.07 1.5C18.24 3.29 17.73 4.92 16.62 6.72ZM6.87 5.01H17.13A3.42 3.42 0 0 1 20.55 8.43V16.98A3.42 3.42 0 0 1 17.13 20.39H6.87A3.42 3.42 0 0 1 3.45 16.98V8.43A3.42 3.42 0 0 1 6.87 5.01ZM5.67 15.6V16.45A1.71 1.71 0 0 0 7.38 18.16H16.62A1.71 1.71 0 0 0 18.33 16.45V15.69L16.19 13.56C15.51 12.86 14.65 12.86 13.97 13.56L13.11 14.41L11.06 12.36C10.38 11.67 9.52 11.67 8.84 12.36ZM13.8 9.45a1.62 1.62 0 1 0 3.25 0a1.62 1.62 0 1 0 -3.25 0Z',
+   plus: 'M12 5v14M5 12h14',
++  heart:
++    'M12 20.6C5.2 15.6 2.2 12.2 2.2 8.5A5.2 5.2 0 0 1 12 6.1A5.2 5.2 0 0 1 21.8 8.5C21.8 12.2 18.8 15.6 12 20.6Z',
+   into: 'M4 12h15M13 6l6 6-6 6',
+   raise: 'M7 14l5-5 5 5',
+   redo: 'M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3',
+@@ -46,6 +48,7 @@ export type IconName = keyof typeof ICONS;
+ /** These are filled in. The rest are drawn with a line. */
+ export const SOLID: ReadonlySet<IconName> = new Set<IconName>([
+   'github',
++  'heart',
+   'picture',
+   'step-trace',
+   'step-edit',
+diff --git a/src/lib/components/site/landing/PictureChooser/PictureChooser.svelte b/src/lib/components/site/landing/PictureChooser/PictureChooser.svelte
+index 761d9c2..71d3629 100644
+--- a/src/lib/components/site/landing/PictureChooser/PictureChooser.svelte
++++ b/src/lib/components/site/landing/PictureChooser/PictureChooser.svelte
+@@ -13,7 +13,7 @@
+ </script>
+ 
+ <div class="picture-chooser">
+-  <Button size="xl" icon="picture" trailing onclick={onchoose}>{copy.choose}</Button>
++  <Button size="xl" icon="picture" onclick={onchoose}>{copy.choose}</Button>
+   <p class="picture-chooser__drop">{copy.drop}</p>
+   <p class="picture-chooser__rule">{copy.samples}</p>
+   <div class="picture-chooser__samples">
+diff --git a/src/lib/components/site/landing/VanRide/VanRide.svelte b/src/lib/components/site/landing/VanRide/VanRide.svelte
+index f2fc4c5..482b21c 100644
+--- a/src/lib/components/site/landing/VanRide/VanRide.svelte
++++ b/src/lib/components/site/landing/VanRide/VanRide.svelte
+@@ -113,7 +113,7 @@
+   .actions {
+     display: grid;
+     // As wide as each other: across where both fit, and otherwise one above the other.
+-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr));
++    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.75rem), 1fr));
+     gap: var(--token-reference-spacing-3);
+     inline-size: min(100%, 34rem);
+   }
+diff --git a/src/lib/components/site/page/SiteFooter/SiteFooter.svelte b/src/lib/components/site/page/SiteFooter/SiteFooter.svelte
+index 8217bfb..c60c16e 100644
+--- a/src/lib/components/site/page/SiteFooter/SiteFooter.svelte
++++ b/src/lib/components/site/page/SiteFooter/SiteFooter.svelte
+@@ -1,25 +1,43 @@
+ <script lang="ts">
+   import type { Snippet } from 'svelte';
++  import VisuallyHidden from '$lib/components/primitives/accessibility/VisuallyHidden';
++  import Icon from '$lib/components/primitives/media/Icon';
+   import Wordmark from '$lib/components/site/page/Wordmark';
+ 
+   type Props = {
+-    text: string;
++    /** What comes before the heart, and after it. */
++    crafted: string;
++    by: string;
++    author: { name: string; href: string };
++    /** What comes before the name of the license. */
++    free: string;
+     license: string;
++    /** To the license. */
+     href: string;
+     /** Stands in for the face in the wordmark. */
+     mark?: Snippet;
+   };
+ 
+-  let { text, license, href, mark }: Props = $props();
++  let { crafted, by, author, free, license, href, mark }: Props = $props();
+ </script>
+ 
+ <footer>
+   <Wordmark size="sm" {mark} />
+-  <span>{text} <a {href}>{license}</a></span>
++  <div>
++    <p>
++      {crafted}
++      <span class="heart">
++        <Icon name="heart" size={17} /><VisuallyHidden>love</VisuallyHidden>
++      </span>
++      {by} <a class="author" href={author.href}>{author.name}</a>
++    </p>
++    <p>{free} <a class="license" {href}>{license}</a></p>
++  </div>
+ </footer>
+ 
+ <style lang="scss">
+   @use 'lib/components/primitives/root' as root;
++  @use 'environments';
+ 
+   footer {
+     @include root.band;
+@@ -28,7 +46,7 @@
+     flex-wrap: wrap;
+     align-items: center;
+     justify-content: var(--token-theme-layout-spread);
+-    gap: var(--token-reference-spacing-1) var(--token-reference-spacing-6);
++    gap: var(--token-reference-spacing-4) var(--token-reference-spacing-6);
+     padding-block: var(--token-reference-spacing-6);
+     background: var(--token-theme-color-surface-inverse);
+     color: var(--token-theme-color-text-inverse);
+@@ -39,12 +57,59 @@
+     outline-color: currentcolor;
+   }
+ 
+-  span {
+-    color: var(--token-theme-color-text-on-soil-soft);
++  div {
++    display: flex;
++    flex-wrap: wrap;
++    justify-content: center;
++    gap: var(--token-reference-spacing-1) var(--token-reference-spacing-4);
++    // Supporting text, in the brand guide's words.
++    font-size: var(--token-theme-type-detail);
++  }
++
++  // A dot between the two, where they share a line.
++  @include environments.when(wide) {
++    p + p::before {
++      content: '';
++      display: inline-block;
++      inline-size: 0.25rem;
++      aspect-ratio: 1;
++      margin-inline-end: var(--token-reference-spacing-4);
++      border-radius: var(--token-reference-radius-full);
++      background: var(--token-theme-color-text-on-soil-soft);
++      vertical-align: 0.2em;
++    }
++  }
++
++  p {
++    text-wrap: balance;
++  }
++
++  .heart {
++    position: relative;
++    display: inline-block;
++    color: var(--token-theme-color-art-accent);
++    vertical-align: -0.2em;
++
++    :global(svg) {
++      display: block;
++    }
+   }
+ 
+   a {
+-    text-decoration: underline;
+     text-underline-offset: 0.2em;
++
++    @include root.hover {
++      text-decoration: underline;
++    }
++  }
++
++  .author {
++    font-weight: var(--token-reference-typography-weight-bold);
++  }
++
++  .license {
++    color: var(--token-theme-color-art-gold);
++    white-space: nowrap;
++    text-decoration: underline;
+   }
+ </style>
+diff --git a/src/lib/content/en.json b/src/lib/content/en.json
+index e22c2d2..3bea3e9 100644
+--- a/src/lib/content/en.json
++++ b/src/lib/content/en.json
+@@ -101,7 +101,10 @@
+     "none": "Nothing here yet. Choose a picture and it’s saved as you work."
+   },
+   "footer": {
+-    "text": "Crafted with ❤️ by Cassidy Bridges, free and open source under the",
+-    "license": "MIT license"
++    "crafted": "Crafted with",
++    "by": "by",
++    "author": { "name": "Cassidy Bridges", "href": "https://github.com/off-by-some" },
++    "free": "Free and open source under the",
++    "license": "MIT License"
+   }
+ }
+diff --git a/src/stories/primitives/actions/Button.stories.svelte b/src/stories/primitives/actions/Button.stories.svelte
+index 901b5bc..74428fb 100644
+--- a/src/stories/primitives/actions/Button.stories.svelte
++++ b/src/stories/primitives/actions/Button.stories.svelte
+@@ -25,7 +25,7 @@
+   <div style="max-width: 22rem">
+     <Button size="md">Trace</Button><Button size="lg" icon="step-edit">
+       Edit the shapes
+-    </Button><Button size="xl" icon="picture" trailing>Choose a picture</Button>
++    </Button><Button size="xl" icon="picture">Choose a picture</Button>
+   </div>
+ </Story>
+ 

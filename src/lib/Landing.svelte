@@ -48,7 +48,7 @@
 
 <SiteHeader>
   {#if count}
-    <NavLink href="#recent">{nav.projects}</NavLink>
+    <NavLink href="#recent" icon="rabbit">{nav.projects}</NavLink>
   {:else}
     <NavLink href="#start">{nav.features}</NavLink>
   {/if}
@@ -177,8 +177,8 @@
 
   <VanRide title={ending.title} text={ending.text}>
     {#snippet picture()}<RabbitPicture {...story.drawing} />{/snippet}
-    <Button size="xl" icon="picture" trailing onclick={session.choose}>{chooser.choose}</Button>
-    <Button size="xl" variant="raised" icon="download" trailing onclick={story.save}>
+    <Button size="xl" icon="picture" onclick={session.choose}>{chooser.choose}</Button>
+    <Button size="xl" variant="raised" icon="download" onclick={story.save}>
       {ending.save}
     </Button>
   </VanRide>

@@ -25,7 +25,7 @@
   <div style="max-width: 22rem">
     <Button size="md">Trace</Button><Button size="lg" icon="step-edit">
       Edit the shapes
-    </Button><Button size="xl" icon="picture" trailing>Choose a picture</Button>
+    </Button><Button size="xl" icon="picture">Choose a picture</Button>
   </div>
 </Story>
 
