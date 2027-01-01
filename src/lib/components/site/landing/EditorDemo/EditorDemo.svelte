@@ -124,7 +124,7 @@
     </DeviceFrame>
   </div>
   <Button variant="quiet" onclick={() => (playing = !playing)}>
-    {playing ? 'Pause the demo' : 'Play the demo'}
+    {playing ? 'Pause the demo, or interact to take control.' : 'Play the demo'}
   </Button>
 </div>
 
