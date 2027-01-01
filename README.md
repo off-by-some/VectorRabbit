@@ -159,7 +159,7 @@ That distinction depends on having enough pixel samples, which helps explain the
 
 ## Running locally
 
-The entire application, including the tracing engine, builds into a single HTML file weighing about 290 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
+The entire application, including the tracing engine, builds into a single HTML file weighing about 326 KB when gzipped. You'll need [Node.js](https://nodejs.org) 24 to build it. The C++ compiler is installed through npm, so there's no separate toolchain to set up.
 
 ```sh
 git clone https://github.com/off-by-some/VectorRabbit.git
