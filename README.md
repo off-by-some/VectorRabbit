@@ -19,7 +19,7 @@
 [Open VectorRabbit](https://off-by-some.github.io/VectorRabbit/) and choose, drop or paste an image.
 
 Tracing starts automatically. Drag the divider to compare the original image with the traced SVG.
- 
+
 <p align="center">
   <img src="assets/docs/trace.png" alt="The Trace view comparing a 200 by 150 toucan bitmap with its reconstructed 45-shape SVG" width="100%">
 </p>
