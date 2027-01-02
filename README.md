@@ -19,7 +19,7 @@
 [Open VectorRabbit](https://off-by-some.github.io/VectorRabbit/) and choose, drop or paste an image.
 
 Tracing starts automatically. Drag the divider to compare the original image with the traced SVG.
-
+ 
 <p align="center">
   <img src="assets/docs/trace.png" alt="The Trace view comparing a 200 by 150 toucan bitmap with its reconstructed 45-shape SVG" width="100%">
 </p>
@@ -28,7 +28,7 @@ The default settings work well for most illustrations. Adjust the detail and col
 
 ### Grouping and merging
 
-Parts of the same drawing can consist of several disconnected shapes. The coral areas of the rabbit below, for example, are traced as separate regions because the pixels provide no explicit information about how they relate to one another.
+A single part of a drawing is often made up of several shapes that don't touch. The coral areas of the rabbit below, for example, are traced as separate regions because the pixels provide no explicit information about how they relate to one another.
 
 Grouping allows you to establish those relationships in the editor.
 
